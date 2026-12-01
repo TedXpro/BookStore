@@ -1,0 +1,1450 @@
+[
+  {
+    "id": 1,
+    "kind": "new",
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "genre": "science fiction",
+    "isbn": "9780441172719",
+    "shelf_code": "SCI-A04",
+    "cost_price": 11.6,
+    "base_price": 18.9,
+    "quantity": 2,
+    "acquired_on": "2026-06-06",
+    "sales": [
+      {
+        "date": "2026-08-11",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-02",
+        "quantity": 3,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-06",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-10",
+        "quantity": 3,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-12",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-27",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-09-28",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-10-02",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-10-04",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-10-16",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-10-19",
+        "quantity": 3,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-10-20",
+        "quantity": 3,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-04",
+        "quantity": 5,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-06",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-08",
+        "quantity": 3,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-10",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-16",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-21",
+        "quantity": 1,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-22",
+        "quantity": 2,
+        "unit_price": 18.9
+      },
+      {
+        "date": "2026-11-27",
+        "quantity": 2,
+        "unit_price": 18.9
+      }
+    ],
+    "publisher": "Ace",
+    "reorder_at": 2
+  },
+  {
+    "id": 2,
+    "kind": "new",
+    "title": "1984",
+    "author": "George Orwell",
+    "genre": "fiction",
+    "isbn": "9780451524935",
+    "shelf_code": "FIC-A04",
+    "cost_price": 6.07,
+    "base_price": 9.99,
+    "quantity": 0,
+    "acquired_on": "2026-06-03",
+    "sales": [
+      {
+        "date": "2026-07-27",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-08-12",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-08-14",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-08-19",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-01",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-12",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-14",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-15",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-17",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-09-22",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-06",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-15",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-16",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-24",
+        "quantity": 2,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-27",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-10-30",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-05",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-07",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-10",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-15",
+        "quantity": 1,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 3,
+        "unit_price": 9.99
+      },
+      {
+        "date": "2026-11-29",
+        "quantity": 1,
+        "unit_price": 9.99
+      }
+    ],
+    "publisher": "Signet Classic",
+    "reorder_at": 2
+  },
+  {
+    "id": 3,
+    "kind": "new",
+    "title": "Sapiens",
+    "author": "Yuval Noah Harari",
+    "genre": "history",
+    "isbn": "9780062316097",
+    "shelf_code": "HIS-A04",
+    "cost_price": 15.09,
+    "base_price": 24.99,
+    "quantity": 13,
+    "acquired_on": "2026-06-06",
+    "sales": [
+      {
+        "date": "2026-06-20",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-07-09",
+        "quantity": 2,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-08-13",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-08-27",
+        "quantity": 2,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-09-09",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-09-15",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-09-21",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-09-23",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-10-05",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-10-06",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-10-19",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-10-24",
+        "quantity": 3,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-05",
+        "quantity": 2,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-17",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-20",
+        "quantity": 6,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-22",
+        "quantity": 2,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-26",
+        "quantity": 1,
+        "unit_price": 24.99
+      },
+      {
+        "date": "2026-11-29",
+        "quantity": 3,
+        "unit_price": 24.99
+      }
+    ],
+    "publisher": "Harper",
+    "reorder_at": 5
+  },
+  {
+    "id": 4,
+    "kind": "new",
+    "title": "And Then There Were None",
+    "author": "Agatha Christie",
+    "genre": "mystery",
+    "isbn": "9780062073488",
+    "shelf_code": "MYS-A08",
+    "cost_price": 10.32,
+    "base_price": 15.99,
+    "quantity": 2,
+    "acquired_on": "2026-06-06",
+    "sales": [
+      {
+        "date": "2026-06-30",
+        "quantity": 3,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-07-05",
+        "quantity": 2,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-07-19",
+        "quantity": 1,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-08-23",
+        "quantity": 2,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-08-24",
+        "quantity": 1,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-09-07",
+        "quantity": 3,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-09-18",
+        "quantity": 1,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-09-26",
+        "quantity": 2,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-10-01",
+        "quantity": 2,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-10-06",
+        "quantity": 3,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-10-07",
+        "quantity": 1,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-10-26",
+        "quantity": 3,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-11-08",
+        "quantity": 5,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-11-15",
+        "quantity": 1,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-11-19",
+        "quantity": 2,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-11-23",
+        "quantity": 3,
+        "unit_price": 15.99
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 3,
+        "unit_price": 15.99
+      }
+    ],
+    "publisher": "William Morrow",
+    "reorder_at": 2
+  },
+  {
+    "id": 5,
+    "kind": "new",
+    "title": "The Hobbit",
+    "author": "J.R.R. Tolkien",
+    "genre": "fantasy",
+    "isbn": "9780547928227",
+    "shelf_code": "FAN-A02",
+    "cost_price": 8.28,
+    "base_price": 14.99,
+    "quantity": 1,
+    "acquired_on": "2026-06-08",
+    "sales": [
+      {
+        "date": "2026-08-02",
+        "quantity": 1,
+        "unit_price": 14.99
+      },
+      {
+        "date": "2026-08-13",
+        "quantity": 1,
+        "unit_price": 14.99
+      },
+      {
+        "date": "2026-11-23",
+        "quantity": 1,
+        "unit_price": 14.99
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 1,
+        "unit_price": 14.99
+      }
+    ],
+    "publisher": "Houghton Mifflin Harcourt",
+    "reorder_at": 3
+  },
+  {
+    "id": 6,
+    "kind": "new",
+    "title": "Man's Search for Meaning",
+    "author": "Viktor E. Frankl",
+    "genre": "philosophy",
+    "isbn": "9780807014271",
+    "shelf_code": "PHI-A08",
+    "cost_price": 7.47,
+    "base_price": 12.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-02",
+    "sales": [
+      {
+        "date": "2026-09-08",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-09-16",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-10-14",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-10-18",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-10-19",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-10",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-21",
+        "quantity": 1,
+        "unit_price": 12.0
+      }
+    ],
+    "publisher": "Beacon Press",
+    "reorder_at": 5
+  },
+  {
+    "id": 7,
+    "kind": "new",
+    "title": "The Name of the Wind",
+    "author": "Patrick Rothfuss",
+    "genre": "fantasy",
+    "isbn": "9780756404741",
+    "shelf_code": "FAN-A03",
+    "cost_price": 6.25,
+    "base_price": 10.99,
+    "quantity": 9,
+    "acquired_on": "2026-06-05",
+    "sales": [
+      {
+        "date": "2026-08-10",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-08-14",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-08-24",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-10",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-21",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-23",
+        "quantity": 1,
+        "unit_price": 10.99
+      }
+    ],
+    "publisher": "DAW",
+    "reorder_at": 5
+  },
+  {
+    "id": 8,
+    "kind": "new",
+    "title": "The Girl with the Dragon Tattoo",
+    "author": "Stieg Larsson",
+    "genre": "mystery",
+    "isbn": "9780307454546",
+    "shelf_code": "MYS-A07",
+    "cost_price": 9.57,
+    "base_price": 16.0,
+    "quantity": 7,
+    "acquired_on": "2026-06-07",
+    "sales": [
+      {
+        "date": "2026-08-29",
+        "quantity": 1,
+        "unit_price": 16.0
+      },
+      {
+        "date": "2026-10-15",
+        "quantity": 1,
+        "unit_price": 16.0
+      },
+      {
+        "date": "2026-11-05",
+        "quantity": 1,
+        "unit_price": 16.0
+      },
+      {
+        "date": "2026-11-17",
+        "quantity": 1,
+        "unit_price": 16.0
+      }
+    ],
+    "publisher": "Vintage",
+    "reorder_at": 5
+  },
+  {
+    "id": 9,
+    "kind": "new",
+    "title": "Educated",
+    "author": "Tara Westover",
+    "genre": "biography",
+    "isbn": "9780399590504",
+    "shelf_code": "BIO-A12",
+    "cost_price": 16.01,
+    "base_price": 28.0,
+    "quantity": 12,
+    "acquired_on": "2026-06-08",
+    "sales": [
+      {
+        "date": "2026-07-13",
+        "quantity": 1,
+        "unit_price": 28.0
+      },
+      {
+        "date": "2026-08-15",
+        "quantity": 1,
+        "unit_price": 28.0
+      },
+      {
+        "date": "2026-09-29",
+        "quantity": 1,
+        "unit_price": 28.0
+      },
+      {
+        "date": "2026-10-10",
+        "quantity": 1,
+        "unit_price": 28.0
+      },
+      {
+        "date": "2026-11-16",
+        "quantity": 1,
+        "unit_price": 28.0
+      },
+      {
+        "date": "2026-11-28",
+        "quantity": 1,
+        "unit_price": 28.0
+      }
+    ],
+    "publisher": "Random House",
+    "reorder_at": 2
+  },
+  {
+    "id": 10,
+    "kind": "new",
+    "title": "The Very Hungry Caterpillar",
+    "author": "Eric Carle",
+    "genre": "children",
+    "isbn": "9780399226908",
+    "shelf_code": "KID-A02",
+    "cost_price": 7.08,
+    "base_price": 10.99,
+    "quantity": 5,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-09-17",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-10-02",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-10-31",
+        "quantity": 2,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-05",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-06",
+        "quantity": 1,
+        "unit_price": 10.99
+      },
+      {
+        "date": "2026-11-26",
+        "quantity": 1,
+        "unit_price": 10.99
+      }
+    ],
+    "publisher": "Philomel Books",
+    "reorder_at": 3
+  },
+  {
+    "id": 11,
+    "kind": "new",
+    "title": "Meditations",
+    "author": "Marcus Aurelius",
+    "genre": "philosophy",
+    "isbn": "9780812968255",
+    "shelf_code": "PHI-A03",
+    "cost_price": 7.25,
+    "base_price": 13.0,
+    "quantity": 13,
+    "acquired_on": "2026-06-09",
+    "sales": [
+      {
+        "date": "2026-07-08",
+        "quantity": 2,
+        "unit_price": 13.0
+      }
+    ],
+    "publisher": "Modern Library",
+    "reorder_at": 3
+  },
+  {
+    "id": 12,
+    "kind": "new",
+    "title": "Matilda",
+    "author": "Roald Dahl",
+    "genre": "children",
+    "isbn": "9780142410370",
+    "shelf_code": "KID-A11",
+    "cost_price": 5.09,
+    "base_price": 8.99,
+    "quantity": 14,
+    "acquired_on": "2026-11-18",
+    "sales": [
+      {
+        "date": "2026-11-22",
+        "quantity": 1,
+        "unit_price": 8.99
+      },
+      {
+        "date": "2026-11-29",
+        "quantity": 1,
+        "unit_price": 8.99
+      }
+    ],
+    "publisher": "Puffin",
+    "reorder_at": 4
+  },
+  {
+    "id": 13,
+    "kind": "new",
+    "title": "Neuromancer",
+    "author": "William Gibson",
+    "genre": "science fiction",
+    "isbn": "9780441569595",
+    "shelf_code": "SCI-A05",
+    "cost_price": 9.55,
+    "base_price": 17.0,
+    "quantity": 12,
+    "acquired_on": "2026-11-16",
+    "sales": [
+      {
+        "date": "2026-11-25",
+        "quantity": 1,
+        "unit_price": 17.0
+      },
+      {
+        "date": "2026-11-26",
+        "quantity": 1,
+        "unit_price": 17.0
+      }
+    ],
+    "publisher": "Ace",
+    "reorder_at": 2
+  },
+  {
+    "id": 14,
+    "kind": "new",
+    "title": "Steve Jobs",
+    "author": "Walter Isaacson",
+    "genre": "biography",
+    "isbn": "9781451648539",
+    "shelf_code": "BIO-A11",
+    "cost_price": 21.02,
+    "base_price": 35.0,
+    "quantity": 6,
+    "acquired_on": "2026-08-02",
+    "sales": [],
+    "publisher": "Simon & Schuster",
+    "reorder_at": 4
+  },
+  {
+    "id": 15,
+    "kind": "new",
+    "title": "Milk and Honey",
+    "author": "Rupi Kaur",
+    "genre": "poetry",
+    "isbn": "9781449474256",
+    "shelf_code": "POE-A03",
+    "cost_price": 9.49,
+    "base_price": 14.99,
+    "quantity": 4,
+    "acquired_on": "2026-07-02",
+    "sales": [],
+    "publisher": "Andrews McMeel",
+    "reorder_at": 2
+  },
+  {
+    "id": 16,
+    "kind": "new",
+    "title": "Guns, Germs, and Steel",
+    "author": "Jared Diamond",
+    "genre": "history",
+    "isbn": "9780393317558",
+    "shelf_code": "HIS-A07",
+    "cost_price": 12.46,
+    "base_price": 22.0,
+    "quantity": 15,
+    "acquired_on": "2026-05-15",
+    "sales": [],
+    "publisher": "W. W. Norton",
+    "reorder_at": 5
+  },
+  {
+    "id": 17,
+    "kind": "used",
+    "title": "1984",
+    "author": "George Orwell",
+    "genre": "fiction",
+    "isbn": "9780451524935",
+    "shelf_code": "FIC-B01",
+    "cost_price": 1.4,
+    "base_price": 9.99,
+    "quantity": 1,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-08-03",
+        "quantity": 1,
+        "unit_price": 5.99
+      },
+      {
+        "date": "2026-08-27",
+        "quantity": 1,
+        "unit_price": 5.99
+      },
+      {
+        "date": "2026-11-01",
+        "quantity": 1,
+        "unit_price": 5.99
+      },
+      {
+        "date": "2026-11-03",
+        "quantity": 1,
+        "unit_price": 5.99
+      },
+      {
+        "date": "2026-11-17",
+        "quantity": 1,
+        "unit_price": 5.99
+      },
+      {
+        "date": "2026-11-19",
+        "quantity": 1,
+        "unit_price": 5.99
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 18,
+    "kind": "used",
+    "title": "Cien años de soledad",
+    "author": "Gabriel García Márquez",
+    "genre": "fiction",
+    "isbn": "9788437604947",
+    "shelf_code": "FIC-B12",
+    "cost_price": 5.21,
+    "base_price": 20.0,
+    "quantity": 2,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-08-26",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-08",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-14",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-15",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-17",
+        "quantity": 1,
+        "unit_price": 12.0
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 19,
+    "kind": "used",
+    "title": "To Kill a Mockingbird",
+    "author": "Harper Lee",
+    "genre": "fiction",
+    "isbn": "9780060935467",
+    "shelf_code": "FIC-B01",
+    "cost_price": 3.58,
+    "base_price": 15.99,
+    "quantity": 1,
+    "acquired_on": "2026-06-05",
+    "sales": [
+      {
+        "date": "2026-08-23",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-08-27",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-10-15",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-11-01",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-11-09",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 1,
+        "unit_price": 12.79
+      },
+      {
+        "date": "2026-11-28",
+        "quantity": 1,
+        "unit_price": 12.79
+      }
+    ],
+    "condition": "like_new"
+  },
+  {
+    "id": 20,
+    "kind": "used",
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "genre": "fiction",
+    "isbn": "9780141439518",
+    "shelf_code": "FIC-B02",
+    "cost_price": 2.66,
+    "base_price": 10.99,
+    "quantity": 2,
+    "acquired_on": "2026-06-08",
+    "sales": [
+      {
+        "date": "2026-07-13",
+        "quantity": 1,
+        "unit_price": 6.59
+      },
+      {
+        "date": "2026-09-08",
+        "quantity": 1,
+        "unit_price": 6.59
+      },
+      {
+        "date": "2026-10-18",
+        "quantity": 1,
+        "unit_price": 6.59
+      },
+      {
+        "date": "2026-11-05",
+        "quantity": 1,
+        "unit_price": 6.59
+      },
+      {
+        "date": "2026-11-20",
+        "quantity": 2,
+        "unit_price": 6.59
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 21,
+    "kind": "used",
+    "title": "Brave New World",
+    "author": "Aldous Huxley",
+    "genre": "fiction",
+    "isbn": "9780060850524",
+    "shelf_code": "FIC-B09",
+    "cost_price": 4.2,
+    "base_price": 16.99,
+    "quantity": 1,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-09-18",
+        "quantity": 1,
+        "unit_price": 10.19
+      },
+      {
+        "date": "2026-10-29",
+        "quantity": 1,
+        "unit_price": 10.19
+      },
+      {
+        "date": "2026-10-31",
+        "quantity": 1,
+        "unit_price": 10.19
+      },
+      {
+        "date": "2026-11-03",
+        "quantity": 1,
+        "unit_price": 10.19
+      },
+      {
+        "date": "2026-11-24",
+        "quantity": 1,
+        "unit_price": 10.19
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 22,
+    "kind": "used",
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoevsky",
+    "genre": "fiction",
+    "isbn": "9780679734505",
+    "shelf_code": "FIC-B03",
+    "cost_price": 2.31,
+    "base_price": 18.0,
+    "quantity": 2,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-07-21",
+        "quantity": 1,
+        "unit_price": 7.2
+      },
+      {
+        "date": "2026-08-02",
+        "quantity": 1,
+        "unit_price": 7.2
+      },
+      {
+        "date": "2026-09-16",
+        "quantity": 1,
+        "unit_price": 7.2
+      },
+      {
+        "date": "2026-09-25",
+        "quantity": 1,
+        "unit_price": 7.2
+      },
+      {
+        "date": "2026-11-21",
+        "quantity": 1,
+        "unit_price": 7.2
+      }
+    ],
+    "condition": "fair"
+  },
+  {
+    "id": 23,
+    "kind": "used",
+    "title": "The Brothers Karamazov",
+    "author": "Fyodor Dostoevsky",
+    "genre": "fiction",
+    "isbn": "9780374528379",
+    "shelf_code": "FIC-B08",
+    "cost_price": 3.95,
+    "base_price": 20.0,
+    "quantity": 2,
+    "acquired_on": "2026-06-05",
+    "sales": [
+      {
+        "date": "2026-07-14",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-08-27",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-09-06",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-09-19",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-10-09",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-03",
+        "quantity": 1,
+        "unit_price": 12.0
+      },
+      {
+        "date": "2026-11-09",
+        "quantity": 1,
+        "unit_price": 12.0
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 24,
+    "kind": "used",
+    "title": "The Left Hand of Darkness",
+    "author": "Ursula K. Le Guin",
+    "genre": "science fiction",
+    "isbn": "9780441478125",
+    "shelf_code": "SCI-B10",
+    "cost_price": 2.82,
+    "base_price": 17.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-05",
+    "sales": [
+      {
+        "date": "2026-08-07",
+        "quantity": 1,
+        "unit_price": 13.6
+      },
+      {
+        "date": "2026-09-09",
+        "quantity": 1,
+        "unit_price": 13.6
+      },
+      {
+        "date": "2026-09-30",
+        "quantity": 1,
+        "unit_price": 13.6
+      },
+      {
+        "date": "2026-11-18",
+        "quantity": 1,
+        "unit_price": 13.6
+      }
+    ],
+    "condition": "like_new"
+  },
+  {
+    "id": 25,
+    "kind": "used",
+    "title": "The Odyssey",
+    "author": "Homer",
+    "genre": "poetry",
+    "isbn": "9780140268867",
+    "shelf_code": "POE-B02",
+    "cost_price": 5.71,
+    "base_price": 18.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-02",
+    "sales": [
+      {
+        "date": "2026-07-29",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-08-25",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-09-13",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-10-03",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-10-14",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-11-19",
+        "quantity": 1,
+        "unit_price": 14.4
+      },
+      {
+        "date": "2026-11-26",
+        "quantity": 1,
+        "unit_price": 14.4
+      }
+    ],
+    "condition": "like_new"
+  },
+  {
+    "id": 26,
+    "kind": "used",
+    "title": "Charlotte's Web",
+    "author": "E. B. White",
+    "genre": "children",
+    "isbn": "9780064400558",
+    "shelf_code": "KID-B05",
+    "cost_price": 1.81,
+    "base_price": 8.99,
+    "quantity": 1,
+    "acquired_on": "2026-11-08",
+    "sales": [
+      {
+        "date": "2026-11-26",
+        "quantity": 1,
+        "unit_price": 5.39
+      },
+      {
+        "date": "2026-11-28",
+        "quantity": 1,
+        "unit_price": 5.39
+      }
+    ],
+    "condition": "good"
+  },
+  {
+    "id": 27,
+    "kind": "used",
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "genre": "fiction",
+    "isbn": "9780743273565",
+    "shelf_code": "FIC-B09",
+    "cost_price": 1.84,
+    "base_price": 17.0,
+    "quantity": 2,
+    "acquired_on": "2026-06-08",
+    "sales": [
+      {
+        "date": "2026-08-18",
+        "quantity": 1,
+        "unit_price": 6.8
+      }
+    ],
+    "condition": "fair"
+  },
+  {
+    "id": 28,
+    "kind": "used",
+    "title": "Foundation",
+    "author": "Isaac Asimov",
+    "genre": "science fiction",
+    "isbn": "9780553293357",
+    "shelf_code": "SCI-B04",
+    "cost_price": 1.13,
+    "base_price": 8.99,
+    "quantity": 1,
+    "acquired_on": "2026-06-02",
+    "sales": [
+      {
+        "date": "2026-08-07",
+        "quantity": 1,
+        "unit_price": 3.6
+      }
+    ],
+    "condition": "fair"
+  },
+  {
+    "id": 29,
+    "kind": "used",
+    "title": "Ender's Game",
+    "author": "Orson Scott Card",
+    "genre": "science fiction",
+    "isbn": "9780812550702",
+    "shelf_code": "SCI-B04",
+    "cost_price": 0.82,
+    "base_price": 8.99,
+    "quantity": 2,
+    "acquired_on": "2026-08-06",
+    "sales": [],
+    "condition": "poor"
+  },
+  {
+    "id": 30,
+    "kind": "used",
+    "title": "Rayuela",
+    "author": "Julio Cortázar",
+    "genre": "fiction",
+    "isbn": null,
+    "shelf_code": "FIC-B07",
+    "cost_price": 1.9,
+    "base_price": 15.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-01",
+    "sales": [],
+    "condition": "fair"
+  },
+  {
+    "id": 31,
+    "kind": "collector",
+    "title": "El Aleph",
+    "author": "Jorge Luis Borges",
+    "genre": "fiction",
+    "isbn": null,
+    "shelf_code": "RAR-C05",
+    "cost_price": 451.33,
+    "base_price": 250.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-29",
+    "sales": [],
+    "rarity": 4,
+    "signed": true
+  },
+  {
+    "id": 32,
+    "kind": "collector",
+    "title": "Pedro Páramo",
+    "author": "Juan Rulfo",
+    "genre": "fiction",
+    "isbn": null,
+    "shelf_code": "RAR-C09",
+    "cost_price": 325.29,
+    "base_price": 190.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-21",
+    "sales": [],
+    "rarity": 4,
+    "signed": false
+  },
+  {
+    "id": 33,
+    "kind": "collector",
+    "title": "Rayuela",
+    "author": "Julio Cortázar",
+    "genre": "fiction",
+    "isbn": null,
+    "shelf_code": "RAR-C07",
+    "cost_price": 268.73,
+    "base_price": 180.0,
+    "quantity": 1,
+    "acquired_on": "2026-07-10",
+    "sales": [],
+    "rarity": 3,
+    "signed": true
+  },
+  {
+    "id": 34,
+    "kind": "collector",
+    "title": "The Lord of the Rings",
+    "author": "J.R.R. Tolkien",
+    "genre": "fantasy",
+    "isbn": null,
+    "shelf_code": "RAR-C11",
+    "cost_price": 97.39,
+    "base_price": 120.0,
+    "quantity": 1,
+    "acquired_on": "2026-07-01",
+    "sales": [],
+    "rarity": 3,
+    "signed": false
+  },
+  {
+    "id": 35,
+    "kind": "collector",
+    "title": "Fahrenheit 451",
+    "author": "Ray Bradbury",
+    "genre": "science fiction",
+    "isbn": null,
+    "shelf_code": "RAR-C03",
+    "cost_price": 110.33,
+    "base_price": 90.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-15",
+    "sales": [],
+    "rarity": 2,
+    "signed": true
+  },
+  {
+    "id": 36,
+    "kind": "collector",
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "author": "Douglas Adams",
+    "genre": "science fiction",
+    "isbn": null,
+    "shelf_code": "RAR-C10",
+    "cost_price": 41.86,
+    "base_price": 60.0,
+    "quantity": 1,
+    "acquired_on": "2026-06-04",
+    "sales": [
+      {
+        "date": "2026-08-20",
+        "quantity": 1,
+        "unit_price": 72.0
+      }
+    ],
+    "rarity": 1,
+    "signed": false
+  }
+]

@@ -118,3 +118,4 @@ Every AI tool we used, and what for, as the brief requires.
 | Tool | What we used it for |
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
+| Claude Code | Helped write `reports.action_alerts()`, `reports.ranking()` and their tests (#17) |

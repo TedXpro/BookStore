@@ -1,0 +1,70 @@
+[project]
+name = "bookstore"
+version = "0.1.0"
+description = "Inventory, sales and edition-based pricing for independent bookstores, from the terminal."
+readme = "README.md"
+authors = [
+    { name = "Alejandro" },
+    { name = "Ella" },
+    { name = "Jack" },
+    { name = "Vinsensius" },
+    { name = "Yohannes" },
+]
+requires-python = ">=3.14"
+# Standard library only: this list stays empty (see CONTRIBUTING.md).
+dependencies = []
+
+[project.scripts]
+bookstore = "bookstore.main:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13.0"]
+build-backend = "uv_build"
+
+# Development tools only: never imported by the code in src/.
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: basic style
+    "F",        # pyflakes: unused imports and variables, undefined names
+    "I",        # sorted imports
+    "N",        # PEP 8 naming
+    "UP",       # modern Python syntax
+    "B",        # likely bugs, such as mutable default arguments
+    "C4",       # cleaner comprehensions
+    "SIM",      # simpler code
+    "RET",      # consistent returns
+    "PIE",      # unnecessary code
+    "ANN",      # type hints on every function
+    "D",        # docstrings on every module, class and function
+    "BLE",      # no blind `except Exception`
+    "ERA",      # no commented-out code
+    "T20",      # no print() outside main.py
+    "PTH",      # pathlib instead of os.path and open()
+    "PL",       # pylint: magic numbers, too many branches...
+]
+ignore = [
+    "D105",     # __str__ and __repr__ explain themselves
+    "D107",     # __init__ arguments are documented in the class docstring
+    "PLR0913",  # book records legitimately take many fields
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"src/bookstore/main.py" = ["T201"]          # the only module allowed to print
+"scripts/*.py" = ["T201"]
+"tests/*.py" = ["ANN", "D", "PLR2004"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

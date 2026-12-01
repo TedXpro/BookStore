@@ -4,6 +4,8 @@
 
 Closes #
 
+<!-- The number must match the issue in your branch name (feat/12-... → Closes #12). For a shared issue such as #1, write "Part of #1" instead. -->
+
 ## How I tested it
 
 <!-- The commands you ran, including at least one bad input. -->

@@ -25,9 +25,14 @@ Five people, one codebase, no slop. These rules keep the code consistent, make e
 
 ## 2. The workflow, for every change
 
-Nobody pushes to `main`: GitHub blocks it. Every change goes through a pull request (PR).
+Every change goes through its own branch and a pull request (PR). GitHub enforces these rules on `main` (the rulesets are in `.github/rulesets/`):
 
-1. **Pick an issue** on the project board and assign it to yourself. No issue, no work: if it doesn't exist, open it first.
+- no direct pushes, force pushes or deletion: only pull requests
+- one approving review, and every review conversation resolved
+- CI green: **Format, lint and tests**, and **Branch and issue link** (the branch is named after one issue, and the PR links it)
+- merge commits only, and **only Yohannes (the repository admin) can merge**
+
+1. **Pick one of your issues** on the project board. No issue, no work: if it doesn't exist, ask for it first.
 2. **Start from an up-to-date `main`** and create a branch named after the issue:
 
    ```bash
@@ -36,7 +41,7 @@ Nobody pushes to `main`: GitHub blocks it. Every change goes through a pull requ
    git switch -c feat/12-isbn-validator
    ```
 
-   Prefixes: `feat/` new behaviour · `fix/` a bug · `test/` tests only · `docs/` documentation · `refactor/` same behaviour, better code · `chore/` setup and tooling.
+   Prefixes: `feat/` new behaviour · `fix/` a bug · `test/` tests only · `docs/` documentation · `refactor/` same behaviour, better code · `chore/` setup and tooling. The name is always `<prefix>/<issue number>-<short-name>` in lower case, one branch per issue: CI rejects any other name.
 3. **Commit small and often**, every time one step works:
 
    ```bash
@@ -53,9 +58,9 @@ Nobody pushes to `main`: GitHub blocks it. Every change goes through a pull requ
    uv run pytest
    ```
 
-5. **Push and open the PR:** `git push -u origin feat/12-isbn-validator`, then open the PR on GitHub, fill in the template and write `Closes #12`.
-6. **Get one review from a teammate.** Answer the comments with new commits on the same branch.
-7. **Merge** with "Create a merge commit" once CI is green and the PR is approved. The branch is deleted automatically; then `git switch main` and `git pull`.
+5. **Push and open the PR:** `git push -u origin feat/12-isbn-validator`, then open the PR on GitHub, fill in the template and write `Closes #12` (or `Part of #1` for a shared issue). CI checks that the description links the issue in the branch name.
+6. **Get one review from a teammate.** Answer the comments with new commits on the same branch, and resolve every conversation.
+7. **Don't merge.** Once CI is green and the PR is approved, Yohannes merges it with a merge commit: GitHub only lets the repository admin merge into `main`. After the merge, `git switch main` and `git pull`.
 
 **If `main` moved while you worked:** `git switch main`, `git pull`, `git switch your-branch`, `git merge main`, fix any conflicts, run the checks and push.
 
@@ -124,9 +129,9 @@ AI tools are allowed, and the course encourages using them critically, on three 
 
 ## 6. Definition of done
 
-An issue is done when its PR is merged, and a PR merges only when:
+An issue is done when Yohannes has merged its PR, and a PR merges only when:
 
-- [ ] CI is green: format, lint and tests
+- [ ] CI is green: format, lint and tests, branch and issue link
 - [ ] tests cover the new logic, including bad inputs
 - [ ] a teammate approved it
 - [ ] the README is up to date (commands table, requirements map)

@@ -4,6 +4,7 @@ Owner: Jack. No other module in src/ opens a file. Paths are relative to the fol
 tool runs from (the project root), as in the course examples.
 """
 
+import json
 from pathlib import Path
 
 from bookstore.models import Book
@@ -23,7 +24,16 @@ def load_books() -> list[Book]:
         ValueError: If the file is not valid JSON or a record is broken; the message
             names the file and points to BACKUP_DIR.
     """
-    raise NotImplementedError
+    if not DATA_FILE.exists():
+        return []
+    try:
+        with DATA_FILE.open("r", encoding="utf-8") as f:
+            records = json.load(f)
+        if not isinstance(records, list):
+            raise ValueError("Expected a list of book records")
+        return [Book.from_dict(record) for record in records]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"Corrupted data in {DATA_FILE}. Check {BACKUP_DIR} for backups.") from exc
 
 
 def save_books(books: list[Book]) -> None:
@@ -32,7 +42,10 @@ def save_books(books: list[Book]) -> None:
     Args:
         books: Every book in the shop, not only the ones that changed.
     """
-    raise NotImplementedError
+    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    records = [book.to_dict() for book in books]
+    with DATA_FILE.open("w", encoding="utf-8") as f:
+        json.dump(records, f, indent=2, ensure_ascii=False)
 
 
 def export_csv(rows: list[dict[str, object]], name: str) -> Path:

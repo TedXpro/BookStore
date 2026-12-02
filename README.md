@@ -120,4 +120,4 @@ Every AI tool we used, and what for, as the brief requires.
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
 | Claude Code | Helped write `scripts/make_sample_data.py` and `tests/test_sample_data.py`, and checked the ISBN check digits of the sample catalog |
-| Claude Code | Helped write the Book hierarchy in `models.py` (constructors with value checks, `to_dict()`, `from_dict()`, `__str__`, `__repr__`) and its tests in `tests/test_models.py`, following the patterns of Sessions VIII–X |
+| Claude Code | Helped write the Book hierarchy in `models.py` (constructors with value checks, `to_dict()`, `from_dict()`, `__str__`, `__repr__`), the pricing (`selling_price()`, `stock_value()`, `margin_percent()`) and their tests in `tests/test_models.py`, following the patterns of Sessions VIII–X |

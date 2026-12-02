@@ -1,10 +1,10 @@
 """Tests for models.py (owner: Alejandro).
 
-The Book hierarchy (#3) is tested here. The price (#4) and the alerts and sales (#11)
-tests stay skipped until those issues are merged: delete their skip marks then.
+Grouped by issue: the Book hierarchy (#3), pricing (#4), and alerts and sales (#11).
+Every alert has a boundary test, exactly at its threshold and one step before it.
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -90,6 +90,31 @@ def test_impossible_values_are_rejected(records, index, field, value):
         Book.from_dict({**records[index], field: value})
 
 
+BASE_FIELDS = {
+    "title": "Dune",
+    "author": "Frank Herbert",
+    "genre": "science fiction",
+    "shelf_code": "SCI-A02",
+    "cost_price": 10.4,
+    "base_price": 18.9,
+    "quantity": 2,
+}
+
+
+def test_the_constructor_needs_a_real_date():
+    with pytest.raises(ValueError, match="acquired_on"):
+        NewBook(**BASE_FIELDS, acquired_on="2026-10-01", publisher="Ace", reorder_at=3)
+
+
+def test_the_base_book_leaves_price_and_alerts_to_its_subclasses(today):
+    # Session IX: the placeholders raise, so a kind that forgets an override fails loudly.
+    book = Book(**BASE_FIELDS, acquired_on=today)
+    with pytest.raises(NotImplementedError):
+        book.selling_price()
+    with pytest.raises(NotImplementedError):
+        book.alerts(today)
+
+
 def test_repr_shows_the_class_id_and_title(records):
     assert repr(Book.from_dict(records[0])) == "NewBook(book_id=1, title='Dune')"
 
@@ -155,13 +180,107 @@ def test_margin_needs_a_positive_price(price):
 # --- Alerts and sales (#11) ------------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="needs #11 merged")
 def test_every_kind_raises_its_own_alert(records, today):
+    # One call, three behaviours: the same alerts(today) asks each kind its own question.
     alerts = [Book.from_dict(record).alerts(today) for record in records]
     assert alerts == [["restock"], ["clearance"], ["high value"]]
 
 
-@pytest.mark.skip(reason="needs #11 merged")
+@pytest.mark.parametrize(("quantity", "alerts"), [(3, ["restock"]), (4, [])])
+def test_restock_starts_exactly_at_reorder_at(records, today, quantity, alerts):
+    new = Book.from_dict({**records[0], "quantity": quantity})  # reorder_at is 3
+    assert new.alerts(today) == alerts
+
+
+@pytest.mark.parametrize(("days_ago", "alerts"), [(90, ["clearance"]), (89, [])])
+def test_clearance_starts_exactly_after_clearance_days_since_the_last_sale(
+    records, today, days_ago, alerts
+):
+    last_sale = (today - timedelta(days=days_ago)).isoformat()
+    sale = {"date": last_sale, "quantity": 1, "unit_price": 12.0, "unit_cost": 4.0}
+    used = Book.from_dict({**records[1], "sales": [sale]})
+    assert used.alerts(today) == alerts
+
+
+@pytest.mark.parametrize(("days_ago", "alerts"), [(90, ["clearance"]), (89, [])])
+def test_clearance_of_a_book_never_sold_counts_from_its_arrival(records, today, days_ago, alerts):
+    arrived = (today - timedelta(days=days_ago)).isoformat()
+    used = Book.from_dict({**records[1], "acquired_on": arrived, "sales": []})
+    assert used.alerts(today) == alerts
+
+
+@pytest.mark.parametrize(("base_price", "alerts"), [(250.0, ["high value"]), (249.99, [])])
+def test_high_value_starts_exactly_at_the_threshold(records, today, base_price, alerts):
+    # Rarity 3, not signed: the price is base_price x 2.0, so 500.00 or 499.98.
+    record = {**records[2], "rarity": 3, "signed": False, "base_price": base_price}
+    assert Book.from_dict(record).alerts(today) == alerts
+
+
+def test_units_sold_counts_every_copy_or_only_since_a_day(records):
+    dune = Book.from_dict(records[0])  # 3 copies sold on 2026-11-20
+    assert dune.units_sold() == 3
+    assert dune.units_sold(date(2026, 11, 20)) == 3  # the first day counts
+    assert dune.units_sold(date(2026, 11, 21)) == 0
+
+
+def test_last_sold_on_is_the_day_of_the_latest_sale(records):
+    assert Book.from_dict(records[0]).last_sold_on() == date(2026, 11, 20)
+    assert Book.from_dict(records[2]).last_sold_on() is None
+
+
+def test_a_sale_takes_copies_out_and_is_added_to_the_history(records, today):
+    used = Book.from_dict(records[1])
+    assert used.record_sale(1, today) == 12.0
+    assert used.quantity == 0
+    assert used.sales[-1] == {
+        "date": "2026-12-01",
+        "quantity": 1,
+        "unit_price": 12.0,
+        "unit_cost": 4.0,
+    }
+    assert used.units_sold() == 2
+    assert used.last_sold_on() == today
+
+
+def test_each_sale_keeps_the_cost_of_its_day(records, today):
+    dune = Book.from_dict(records[0])
+    dune.record_sale(1, today)
+    dune.cost_price = 11.0
+    dune.record_sale(1, today)
+    assert [sale["unit_cost"] for sale in dune.sales] == [10.4, 10.4, 11.0]
+
+
+def test_a_sale_recorded_late_keeps_the_history_oldest_first(records):
+    dune = Book.from_dict(records[0])
+    dune.record_sale(1, date(2026, 11, 1))
+    assert [sale["date"] for sale in dune.sales] == ["2026-11-01", "2026-11-20"]
+
+
+def test_a_book_saves_and_loads_unchanged_after_a_sale(records, today):
+    dune = Book.from_dict(records[0])
+    dune.record_sale(2, today)
+    assert Book.from_dict(dune.to_dict()).to_dict() == dune.to_dict()
+
+
 def test_selling_more_copies_than_in_stock_is_rejected(records, today):
     with pytest.raises(ValueError):
         Book.from_dict(records[1]).record_sale(5, today)
+
+
+@pytest.mark.parametrize(
+    ("quantity", "sold_on"),
+    [
+        (0, date(2026, 12, 1)),
+        (-1, date(2026, 12, 1)),
+        (1.5, date(2026, 12, 1)),
+        (True, date(2026, 12, 1)),
+        (1, date(2026, 9, 30)),  # the day before Dune arrived
+        (1, "2026-12-01"),
+    ],
+)
+def test_impossible_sales_are_rejected_and_change_nothing(records, quantity, sold_on):
+    dune = Book.from_dict(records[0])
+    with pytest.raises(ValueError):
+        dune.record_sale(quantity, sold_on)
+    assert dune.quantity == 2
+    assert len(dune.sales) == 1

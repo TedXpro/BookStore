@@ -94,7 +94,7 @@ Where each minimum requirement of the brief lives. **Owners: when your PR merges
 
 | # | Requirement | Where (planned) | Owner |
 |---|---|---|---|
-| F1 | Create records, every input validated | `main.py` → `cmd_add()`, `validators.py` | Yohannes, Ella |
+| F1 | Create records, every input validated | `main.py` → `cmd_add()`, `record_from_args()`; `validators.py` | Yohannes, Ella |
 | F2 | List and search, with filters | `inventory.py` → `Inventory.search()` | Jack |
 | F3 | Update and delete | `inventory.py` → `Inventory.update()`, `Inventory.remove()` | Jack |
 | F4 | At least two reports | `reports.py` → `valuation()`, `action_alerts()`, `ranking()` | Vinsensius |
@@ -102,15 +102,15 @@ Where each minimum requirement of the brief lives. **Owners: when your PR merges
 | F6 | Timestamped backup | `storage.py` → `backup()` | Jack |
 | F7 | Data survives a restart | `storage.py` → `load_books()`, `save_books()` | Jack |
 | I | uv project, `src/` layout, `.gitignore`, README, commits from everyone, type hints and docstrings | `pyproject.toml`, Git history, ruff `ANN` and `D` rules | Yohannes |
-| II | Never crashes on bad input, specific exceptions | `validators.py`, `main.py` → `main()` | Ella, Yohannes |
+| II | Never crashes on bad input, specific exceptions | `validators.py`; `main.py` → `main()` turns `ValueError`, `KeyError` and `FileNotFoundError` into one `Error:` line | Ella, Yohannes |
 | III | A dict lookup, a set, a nested structure | `Inventory` (books by id), `Inventory.genres()`, `Book.sales`, `valuation()` | Jack, Vinsensius |
 | IV | A comprehension, `sorted(key=lambda)`, `zip()` or `enumerate()` | `reports.py` → `ranking()` | Vinsensius |
 | V | JSON loaded and saved after every change, missing or corrupted file, `csv.DictWriter` | `storage.py` | Jack |
 | VI | Regex validation, string normalisation | `validators.py` → `validate_isbn()`, `validate_shelf_code()`, `clean_text()` | Ella |
-| VII | `argparse` with ≥ 5 subcommands and help, `pathlib`, backup command | `main.py` → `build_parser()`, `storage.py` | Yohannes |
+| VII | `argparse` with ≥ 5 subcommands and help, `pathlib`, backup command | `main.py` → `build_parser()` (9 subcommands, with `suggest_on_error`), `run_command()`, `cmd_backup()`; `storage.py` | Yohannes |
 | VIII | ≥ 2 classes with `__init__`, methods, `__str__`/`__repr__`, `to_dict()`/`from_dict()` | `models.py` → `Book` | Alejandro |
 | IX | Base class and subclasses, `super()`, an override called polymorphically, `@classmethod`, `@staticmethod` | `models.py` → `selling_price()`, `alerts()`, `Book.from_dict()`, `Book.margin_percent()` | Alejandro |
-| X | Separate modules, `main.py` only coordinates | `src/bookstore/` | Everyone |
+| X | Separate modules, `main.py` only coordinates | `src/bookstore/`: `main.py` calls the other layers, `display.py` turns their results into text | Everyone |
 
 ## AI use
 

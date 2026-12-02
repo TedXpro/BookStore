@@ -9,7 +9,7 @@ import pytest
 from bookstore.models import Book
 from bookstore.reports import action_alerts, ranking, valuation
 
-needs_models = pytest.mark.skip(reason="models.py is not implemented yet (issues #3 and #4)")
+needs_models = pytest.mark.skip(reason="alerts() and units_sold() are not implemented (#11)")
 needs_report = pytest.mark.skip(reason="this report is not implemented yet")
 
 
@@ -17,50 +17,23 @@ def make_books(records):
     return [Book.from_dict(record) for record in records]
 
 
-class FakeBook:
-    """Stands in for a real book until models.py exists: only what valuation() reads."""
-
-    def __init__(self, *, kind, genre, quantity, cost_price, selling_price):
-        self.kind = kind
-        self.genre = genre
-        self.quantity = quantity
-        self.cost_price = cost_price
-        self._selling_price = selling_price
-
-    def stock_value(self):
-        return self.quantity * self._selling_price
+def book_like(record, **changes):
+    """Build a real book from one of the shared records, with some fields changed."""
+    return Book.from_dict({**record, **changes})
 
 
-@pytest.fixture
-def margin(monkeypatch):
-    """Book.margin_percent() as its docstring describes it, until models.py implements it."""
-
-    def margin_percent(cost, price):
-        if price <= 0:
-            raise ValueError("price must be more than 0")
-        return (price - cost) / price * 100
-
-    monkeypatch.setattr(Book, "margin_percent", staticmethod(margin_percent))
+def test_valuation_has_one_row_per_kind_and_genre(records):
+    rows = valuation(make_books(records))
+    assert {(row["kind"], row["genre"]) for row in rows} == {
+        ("new", "science fiction"),
+        ("used", "fiction"),
+        ("collector", "fiction"),
+    }
 
 
-@pytest.fixture
-def fake_books():
-    return [
-        FakeBook(kind="used", genre="fiction", quantity=2, cost_price=4.0, selling_price=12.0),
-        FakeBook(
-            kind="new", genre="science fiction", quantity=2, cost_price=10.4, selling_price=18.9
-        ),
-        FakeBook(kind="used", genre="fiction", quantity=1, cost_price=5.0, selling_price=12.0),
-        FakeBook(
-            kind="collector", genre="fiction", quantity=1, cost_price=600.0, selling_price=900.0
-        ),
-        FakeBook(kind="new", genre="fantasy", quantity=4, cost_price=8.0, selling_price=15.0),
-    ]
-
-
-@pytest.mark.usefixtures("margin")
-def test_valuation_has_one_row_per_kind_and_genre_with_fake_books(fake_books):
-    rows = valuation(fake_books)
+def test_valuation_rows_are_sorted_by_kind_then_genre(records):
+    fantasy = book_like(records[0], id=4, title="The Hobbit", genre="fantasy")
+    rows = valuation([*make_books(records), fantasy])
     assert [(row["kind"], row["genre"]) for row in rows] == [
         ("collector", "fiction"),
         ("new", "fantasy"),
@@ -69,50 +42,40 @@ def test_valuation_has_one_row_per_kind_and_genre_with_fake_books(fake_books):
     ]
 
 
-@pytest.mark.usefixtures("margin")
-def test_valuation_adds_up_the_books_of_a_kind_and_genre(fake_books):
-    rows = valuation(fake_books)
-    used_fiction = next(row for row in rows if row["kind"] == "used")
-    assert used_fiction == {
-        "kind": "used",
-        "genre": "fiction",
-        "copies": 3,
-        "cost_value": 13.0,
-        "retail_value": 36.0,
-        "margin_percent": pytest.approx(63.89),
-    }
+def test_valuation_adds_up_the_books_of_a_kind_and_genre(records):
+    # Two used books in good condition: 20.0 x 0.6 = 12.0 a copy.
+    second_copy = book_like(records[1], id=4, quantity=2, cost_price=5.0)
+    rows = valuation([Book.from_dict(records[1]), second_copy])
+    assert rows == [
+        {
+            "kind": "used",
+            "genre": "fiction",
+            "copies": 3,
+            "cost_value": 14.0,
+            "retail_value": 36.0,
+            "margin_percent": pytest.approx(61.11),
+        }
+    ]
 
 
-@pytest.mark.usefixtures("margin")
-def test_valuation_rounds_money_to_two_decimals(fake_books):
-    rows = valuation(fake_books)
-    new_science_fiction = next(row for row in rows if row["genre"] == "science fiction")
-    assert new_science_fiction["cost_value"] == 20.8
-    assert new_science_fiction["retail_value"] == 37.8
-    assert new_science_fiction["margin_percent"] == 44.97
+def test_valuation_rounds_money_to_two_decimals(records):
+    # Dune: 2 copies that cost 10.4 and sell at 18.9.
+    [row] = valuation([Book.from_dict(records[0])])
+    assert row["cost_value"] == 20.8
+    assert row["retail_value"] == 37.8
+    assert row["margin_percent"] == 44.97
 
 
 def test_valuation_of_an_empty_shop_is_empty():
     assert valuation([]) == []
 
 
-@pytest.mark.usefixtures("margin")
-def test_valuation_of_a_group_with_no_copies_has_zero_margin():
-    sold_out = FakeBook(kind="new", genre="poetry", quantity=0, cost_price=5.0, selling_price=9.0)
+def test_valuation_of_a_group_with_no_copies_has_zero_margin(records):
+    sold_out = book_like(records[0], quantity=0)
     [row] = valuation([sold_out])
     assert row["copies"] == 0
     assert row["retail_value"] == 0.0
     assert row["margin_percent"] == 0.0
-
-
-@needs_models
-def test_valuation_has_one_row_per_kind_and_genre(records):
-    rows = valuation(make_books(records))
-    assert {(row["kind"], row["genre"]) for row in rows} == {
-        ("new", "science fiction"),
-        ("used", "fiction"),
-        ("collector", "fiction"),
-    }
 
 
 @needs_models

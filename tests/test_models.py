@@ -94,7 +94,6 @@ def test_repr_shows_the_class_id_and_title(records):
     assert repr(Book.from_dict(records[0])) == "NewBook(book_id=1, title='Dune')"
 
 
-@pytest.mark.skip(reason="needs #4 merged: __str__ shows the selling price")
 def test_str_is_one_line_with_id_title_kind_price_and_stock(records):
     assert str(Book.from_dict(records[0])) == "#1  Dune — Frank Herbert  [new]  €18.90  2 in stock"
 
@@ -102,10 +101,55 @@ def test_str_is_one_line_with_id_title_kind_price_and_stock(records):
 # --- Pricing (#4) ----------------------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="needs #4 merged")
+def test_each_kind_prices_with_its_own_rule(records):
+    # One call, three behaviours: new at base price, used by condition, collector by rarity.
+    prices = [Book.from_dict(record).selling_price() for record in records]
+    assert prices == [18.9, 12.0, 4050.0]  # 900 x 3.0 (rarity 4) x 1.5 (signed)
+
+
 def test_used_book_price_depends_on_its_condition(records):
     used = Book.from_dict(records[1])
     assert used.selling_price() == pytest.approx(20.0 * UsedBook.CONDITION_MULTIPLIERS["good"])
+
+
+@pytest.mark.parametrize(
+    ("condition", "price"), [("like_new", 16.0), ("good", 12.0), ("fair", 8.0), ("poor", 5.0)]
+)
+def test_every_condition_has_its_price(records, condition, price):
+    assert Book.from_dict({**records[1], "condition": condition}).selling_price() == price
+
+
+def test_an_unsigned_collector_book_has_no_signed_premium(records):
+    unsigned = Book.from_dict({**records[2], "signed": False})
+    assert unsigned.selling_price() == 2700.0  # 900 x 3.0
+
+
+def test_prices_are_rounded_to_cents(records):
+    used = Book.from_dict({**records[1], "base_price": 19.99, "condition": "fair"})
+    assert used.selling_price() == 8.0  # 19.99 x 0.4 = 7.996
+
+
+def test_stock_value_is_quantity_times_selling_price(records):
+    assert Book.from_dict(records[0]).stock_value() == 37.8  # 2 x 18.90
+
+
+def test_stock_value_of_an_empty_shelf_is_zero(records):
+    assert Book.from_dict({**records[0], "quantity": 0}).stock_value() == 0.0
+
+
+def test_margin_is_the_share_of_the_price_that_is_profit():
+    assert Book.margin_percent(10.4, 18.9) == pytest.approx(44.97, abs=0.01)
+    assert Book.margin_percent(4.0, 12.0) == pytest.approx(66.67, abs=0.01)
+
+
+def test_margin_is_negative_when_selling_below_cost():
+    assert Book.margin_percent(15.0, 10.0) == pytest.approx(-50.0)
+
+
+@pytest.mark.parametrize("price", [0, -1.0, float("nan")])
+def test_margin_needs_a_positive_price(price):
+    with pytest.raises(ValueError, match="price"):
+        Book.margin_percent(4.0, price)
 
 
 # --- Alerts and sales (#11) ------------------------------------------------------------------

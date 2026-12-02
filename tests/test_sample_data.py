@@ -88,3 +88,9 @@ def test_every_isbn_has_a_valid_check_digit(sample):
 def test_every_record_loads_and_saves_unchanged(sample):
     for record in sample:
         assert Book.from_dict(record).to_dict() == record
+
+
+def test_every_sale_was_made_at_the_price_the_models_give(sample):
+    for record in sample:
+        price = Book.from_dict(record).selling_price()
+        assert all(sale["unit_price"] == price for sale in record["sales"]), record["title"]

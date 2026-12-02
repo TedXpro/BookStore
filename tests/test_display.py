@@ -105,7 +105,6 @@ def test_format_books_with_no_books():
     assert display.format_books([]) == "No books found."
 
 
-@pytest.mark.skip(reason="needs #4 merged: str(book) shows the selling price")
 def test_format_books_shows_one_line_per_book_and_the_total(records):
     books = [Book.from_dict(record) for record in records]
     lines = display.format_books(books).splitlines()

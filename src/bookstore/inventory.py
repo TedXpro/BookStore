@@ -17,11 +17,16 @@ class Inventory:
     """
 
     def __init__(self, books: list[Book]) -> None:
-        raise NotImplementedError
+        self._books = {}
+        for book in books:
+            self._books[book.book_id] = book
 
     def books(self) -> list[Book]:
         """Return every book, ordered by id."""
-        raise NotImplementedError
+        result = []
+        for book_id in sorted(self._books):
+            result.append(self._books[book_id])
+        return result
 
     def add(self, book: Book) -> int:
         """Give the book the next free id, store it and return that id.
@@ -29,7 +34,10 @@ class Inventory:
         Args:
             book: A book whose book_id is still None.
         """
-        raise NotImplementedError
+        next_id = max(self._books.keys(), default=0) + 1
+        book.book_id = next_id
+        self._books[next_id] = book
+        return next_id
 
     def get(self, book_id: int) -> Book:
         """Return the book with this id.
@@ -40,7 +48,9 @@ class Inventory:
         Raises:
             KeyError: If no book has this id.
         """
-        raise NotImplementedError
+        if book_id not in self._books:
+            raise KeyError(f"No book with id {book_id}")
+        return self._books[book_id]
 
     def update(self, book_id: int, changes: dict[str, object]) -> Book:
         """Apply field changes that main.py has already validated, and return the book.
@@ -64,7 +74,9 @@ class Inventory:
         Raises:
             KeyError: If no book has this id.
         """
-        raise NotImplementedError
+        if book_id not in self._books:
+            raise KeyError(f"No book with id {book_id}")
+        return self._books.pop(book_id)
 
     def sell(self, book_id: int, quantity: int, sold_on: date) -> float:
         """Sell copies of a book and return the total price of the sale.

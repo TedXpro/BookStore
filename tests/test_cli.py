@@ -4,6 +4,9 @@ Tests marked @needs(...) call modules that teammates are still writing: remove t
 once the issues it names are merged.
 """
 
+import json
+from pathlib import Path
+
 import pytest
 
 from bookstore import main as cli
@@ -38,6 +41,18 @@ ADD_USED = [
 def needs(*issues):
     """Skip a test until the issues it depends on are merged."""
     return pytest.mark.skip(reason=f"needs {', '.join(issues)} merged")
+
+
+def no_books():
+    """Stand in for storage.load_books() on an empty shop."""
+    return []
+
+
+def write_records(folder, records):
+    """Write records straight to data/records.json, as if earlier commands had added them."""
+    data = folder / "data"
+    data.mkdir()
+    (data / "records.json").write_text(json.dumps(records), encoding="utf-8")
 
 
 # --- The parser -------------------------------------------------------------------------
@@ -203,9 +218,6 @@ def fake_layers(monkeypatch, report_name, rows):
         calls["kwargs"] = kwargs
         return rows
 
-    def no_books():
-        return []
-
     monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
     monkeypatch.setattr(cli.storage, "load_books", no_books)
     monkeypatch.setattr(cli.reports, report_name, fake_report)
@@ -247,3 +259,96 @@ def test_valuation_of_an_empty_shop(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(["report", "valuation"])
     assert capsys.readouterr().out.splitlines()[-1] == "Nothing to report."
+
+
+# --- show, delete, export and backup --------------------------------------------------------
+
+
+def test_backup_prints_where_the_copy_went(monkeypatch, capsys):
+    monkeypatch.setattr(cli.storage, "backup", lambda: Path("data/backups/records_1.json"))
+    cli.main(["backup"])
+    output = capsys.readouterr().out.strip()
+    assert output.startswith("Backup saved to ")
+    assert output.endswith("records_1.json")
+
+
+def test_export_books_writes_the_book_rows(monkeypatch, capsys):
+    rows = [{"id": 1, "title": "Dune"}, {"id": 2, "title": "Cien años de soledad"}]
+    exported = {}
+
+    def fake_export_csv(rows, name):
+        exported["rows"], exported["name"] = rows, name
+        return Path("exports/books_1.csv")
+
+    monkeypatch.setattr(cli.storage, "load_books", no_books)
+    monkeypatch.setattr(cli.display, "book_rows", lambda books: rows)
+    monkeypatch.setattr(cli.storage, "export_csv", fake_export_csv)
+    cli.main(["export", "books"])
+    assert exported == {"rows": rows, "name": "books"}
+    assert capsys.readouterr().out.startswith("Exported 2 rows to ")
+
+
+def test_export_ranking_uses_the_default_period(monkeypatch):
+    calls = fake_layers(monkeypatch, "ranking", [{"rank": 1}])
+    monkeypatch.setattr(cli.storage, "export_csv", lambda rows, name: Path(f"exports/{name}.csv"))
+    cli.main(["export", "ranking"])
+    assert calls["kwargs"] == {"days": cli.DEFAULT_DAYS, "top": cli.DEFAULT_TOP}
+
+
+@needs("#3", "#4", "#5", "#6", "#11")
+def test_show_prints_the_details_of_one_book(tmp_path, monkeypatch, capsys, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["show", "2"])
+    output = capsys.readouterr().out
+    assert "Cien años de soledad" in output
+    assert "12.00" in output  # the price of a used book in good condition
+
+
+@needs("#3", "#5", "#6")
+@pytest.mark.parametrize("command", ["show", "delete"])
+def test_unknown_id_stops_with_one_error(tmp_path, monkeypatch, records, command):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main([command, "99"])
+    assert exit_info.value.code == "Error: No book with id 99"
+
+
+@needs("#3", "#5", "#6")
+def test_deleted_book_is_gone_after_a_restart(tmp_path, monkeypatch, capsys, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["delete", "2"])
+    assert capsys.readouterr().out.strip() == "Deleted #2: Cien años de soledad"
+    saved = json.loads((tmp_path / "data" / "records.json").read_text(encoding="utf-8"))
+    assert [record["id"] for record in saved] == [1, 3]
+
+
+@needs("#3", "#4", "#5", "#11", "#13")
+def test_export_books_writes_a_csv_file(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["export", "books"])
+    [csv_file] = (tmp_path / "exports").glob("books_*.csv")
+    lines = csv_file.read_text(encoding="utf-8").splitlines()
+    assert lines[0].startswith("id,kind,title")
+    assert len(lines) == 4
+
+
+@needs("#13")
+def test_backup_copies_the_data_file(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["backup"])
+    [copy] = (tmp_path / "data" / "backups").glob("records_*.json")
+    original = tmp_path / "data" / "records.json"
+    assert copy.read_text(encoding="utf-8") == original.read_text(encoding="utf-8")
+
+
+@needs("#13")
+def test_backup_without_a_data_file_stops_with_one_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["backup"])
+    assert str(exit_info.value.code).startswith("Error: ")

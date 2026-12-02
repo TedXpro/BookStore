@@ -17,6 +17,8 @@ from bookstore.models import Book
 KINDS = ("new", "used", "collector")
 REPORTS = ("valuation", "alerts", "ranking")
 EXPORTS = ("books", *REPORTS)
+DEFAULT_DAYS = 90
+DEFAULT_TOP = 5
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -127,8 +129,14 @@ def _declare_sell(parser: argparse.ArgumentParser) -> None:
 def _declare_report(parser: argparse.ArgumentParser) -> None:
     """Add the report name and the options of the ranking."""
     parser.add_argument("name", choices=REPORTS, help="which report to run")
-    parser.add_argument("--days", default="90", help="ranking period in days (default: 90)")
-    parser.add_argument("--top", default="5", help="bestsellers to show (default: 5)")
+    parser.add_argument(
+        "--days",
+        default=str(DEFAULT_DAYS),
+        help=f"ranking period in days (default: {DEFAULT_DAYS})",
+    )
+    parser.add_argument(
+        "--top", default=str(DEFAULT_TOP), help=f"bestsellers to show (default: {DEFAULT_TOP})"
+    )
 
 
 def _declare_export(parser: argparse.ArgumentParser) -> None:
@@ -197,9 +205,35 @@ def cmd_list(args: argparse.Namespace) -> None:
     print(display.format_books(books))
 
 
+def run_report(
+    name: str,
+    books: list[Book],
+    *,
+    days: int = DEFAULT_DAYS,
+    top: int = DEFAULT_TOP,
+) -> tuple[str, list[dict[str, object]]]:
+    """Run one report and return its title and its rows, for the report and export commands.
+
+    Args:
+        name: "valuation", "alerts" or "ranking".
+        books: Every book in the shop.
+        days: The period of the ranking, in days.
+        top: How many bestsellers the ranking lists.
+    """
+    today = date.today()
+    if name == "valuation":
+        return "Inventory valuation and profit margin", reports.valuation(books)
+    if name == "alerts":
+        title = f"Restock, clearance and high-value alerts on {today.isoformat()}"
+        return title, reports.action_alerts(books, today)
+    title = f"Bestsellers vs. dead stock over the last {days} days"
+    return title, reports.ranking(books, today, days=days, top=top)
+
+
 def cmd_show(args: argparse.Namespace) -> None:
-    """Print every field of one book, its selling price and its alerts."""
-    raise NotImplementedError
+    """Print every field of one book, its selling price, its sales and its alerts."""
+    book = Inventory(storage.load_books()).get(args.book_id)
+    print(display.format_book_details(book, date.today()))
 
 
 def cmd_update(args: argparse.Namespace) -> None:
@@ -208,8 +242,11 @@ def cmd_update(args: argparse.Namespace) -> None:
 
 
 def cmd_delete(args: argparse.Namespace) -> None:
-    """Remove the book with Inventory.remove(), save, and print what was deleted."""
-    raise NotImplementedError
+    """Delete a book, save, and print what was deleted."""
+    inventory = Inventory(storage.load_books())
+    book = inventory.remove(args.book_id)
+    storage.save_books(inventory.books())
+    print(f"Deleted #{args.book_id}: {book.title}")
 
 
 def cmd_sell(args: argparse.Namespace) -> None:
@@ -221,29 +258,25 @@ def cmd_report(args: argparse.Namespace) -> None:
     """Run the chosen report on every book and print its title, then its rows as a table."""
     days = validators.validate_quantity(args.days, minimum=1)
     top = validators.validate_quantity(args.top, minimum=1)
-    books = storage.load_books()
-    today = date.today()
-    if args.name == "valuation":
-        title = "Inventory valuation and profit margin"
-        rows = reports.valuation(books)
-    elif args.name == "alerts":
-        title = f"Restock, clearance and high-value alerts on {today.isoformat()}"
-        rows = reports.action_alerts(books, today)
-    else:
-        title = f"Bestsellers vs. dead stock over the last {days} days"
-        rows = reports.ranking(books, today, days=days, top=top)
+    title, rows = run_report(args.name, storage.load_books(), days=days, top=top)
     print(title)
     print(display.format_table(rows))
 
 
 def cmd_export(args: argparse.Namespace) -> None:
-    """Build the rows (to_dict() of every book, or a report), export them and print the path."""
-    raise NotImplementedError
+    """Export the book list or one report to a CSV file in exports/, and print its path."""
+    books = storage.load_books()
+    if args.what == "books":
+        rows = display.book_rows(books)
+    else:
+        _title, rows = run_report(args.what, books)
+    path = storage.export_csv(rows, args.what)
+    print(f"Exported {len(rows)} rows to {path}")
 
 
 def cmd_backup(args: argparse.Namespace) -> None:
-    """Call storage.backup() and print where the copy was saved."""
-    raise NotImplementedError
+    """Copy the data file to data/backups/ with a timestamp, and print where it went."""
+    print(f"Backup saved to {storage.backup()}")
 
 
 def run_command(args: argparse.Namespace) -> None:

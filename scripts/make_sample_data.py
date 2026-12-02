@@ -233,7 +233,7 @@ def selling_price(entry: Title) -> float:
     return round(price, 2)
 
 
-def make_sales(demand: Demand, unit_price: float) -> list[dict[str, object]]:
+def make_sales(demand: Demand, unit_price: float, unit_cost: float) -> list[dict[str, object]]:
     """Return a random sales history for this demand, oldest first, one entry per day.
 
     Sales lean towards recent days, so that bestsellers also lead the 30-day ranking.
@@ -241,6 +241,7 @@ def make_sales(demand: Demand, unit_price: float) -> list[dict[str, object]]:
     Args:
         demand: How the book sells.
         unit_price: The selling price recorded with each sale.
+        unit_cost: The cost price recorded with each sale.
     """
     events = random.randint(*demand.events)
     days_ago = [
@@ -256,6 +257,7 @@ def make_sales(demand: Demand, unit_price: float) -> list[dict[str, object]]:
             "date": (TODAY - timedelta(days=day)).isoformat(),
             "quantity": copies,
             "unit_price": unit_price,
+            "unit_cost": unit_cost,
         }
         for day, copies in sorted(copies_by_day.items(), reverse=True)
     ]
@@ -316,7 +318,7 @@ def make_record(book_id: int, entry: Title) -> dict[str, object]:
         "base_price": entry.base_price,
         "quantity": stock["quantity"],
         "acquired_on": acquired_on.isoformat(),
-        "sales": make_sales(demand, price),
+        "sales": make_sales(demand, price, cost),
     }
     if entry.kind == "new":
         record |= {"publisher": entry.extra["publisher"], "reorder_at": stock["reorder_at"]}

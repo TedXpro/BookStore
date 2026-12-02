@@ -1,7 +1,6 @@
 """Tests for data/sample.json (owner: Vinsensius): it must follow docs/record-format.md.
 
-The last two tests are skipped until the validators and the Book hierarchy are merged;
-delete their skip marks then.
+The ISBN test is skipped until the validators are merged; delete its skip mark then.
 """
 
 import json
@@ -76,6 +75,7 @@ def test_sales_happen_after_the_books_arrive(sample, today):
             assert arrived < date.fromisoformat(sale["date"]) <= today
             assert sale["quantity"] >= 1
             assert sale["unit_price"] > 0
+            assert sale["unit_cost"] == record["cost_price"]  # the sample never changes costs
 
 
 @pytest.mark.skip(reason="validators.py is not implemented yet")
@@ -85,7 +85,12 @@ def test_every_isbn_has_a_valid_check_digit(sample):
             assert validate_isbn(record["isbn"]) == record["isbn"]
 
 
-@pytest.mark.skip(reason="models.py is not implemented yet")
 def test_every_record_loads_and_saves_unchanged(sample):
     for record in sample:
         assert Book.from_dict(record).to_dict() == record
+
+
+def test_every_sale_was_made_at_the_price_the_models_give(sample):
+    for record in sample:
+        price = Book.from_dict(record).selling_price()
+        assert all(sale["unit_price"] == price for sale in record["sales"]), record["title"]

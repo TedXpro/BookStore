@@ -1,13 +1,50 @@
-"""Display helpers: turn books and report rows into text for the terminal.
+"""Display helpers: turn books and report rows into text for the terminal and rows for CSV.
 
-Owner: Yohannes. Every function returns a string and none of them prints: main.py prints
+Owner: Yohannes. Every function returns a value and none of them prints: main.py prints
 what they return, so the layout can be tested without capturing the output.
 """
+
+from datetime import date
 
 from bookstore.models import Book
 
 COLUMN_GAP = "  "
 DECIMALS = 2
+# Labels that are not just the field name with spaces and a capital letter.
+LABELS = {"id": "ID", "isbn": "ISBN"}
+
+
+def label(key: str) -> str:
+    """Return the label shown for a field: "retail_value" becomes "Retail value".
+
+    Args:
+        key: A field name, such as a key of to_dict() or of a report row.
+    """
+    return LABELS.get(key, key.replace("_", " ").capitalize())
+
+
+def format_value(value: object) -> str:
+    """Return a value as text: floats with 2 decimals, None as "-", booleans as yes or no.
+
+    Args:
+        value: A field of a book or a value from a report row.
+    """
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, float):
+        return f"{value:.{DECIMALS}f}"
+    return str(value)
+
+
+def is_number(value: object) -> bool:
+    """Return True for ints and floats, which tables align to the right; booleans are not numbers.
+
+    Args:
+        value: A value from a report row.
+    """
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def format_books(books: list[Book]) -> str:
@@ -23,26 +60,42 @@ def format_books(books: list[Book]) -> str:
     return "\n".join(lines)
 
 
-def format_value(value: object) -> str:
-    """Return one table cell: floats with 2 decimals, None as "-", anything else as text.
+def format_book_details(book: Book, today: date) -> str:
+    """Return every field of one book, one per line, then its price, its sales and its alerts.
 
     Args:
-        value: A value from a report row.
+        book: The book to show.
+        today: The date its alerts are checked against.
     """
-    if value is None:
-        return "-"
-    if isinstance(value, float):
-        return f"{value:.{DECIMALS}f}"
-    return str(value)
+    details = {label(key): value for key, value in book.to_dict().items() if key != "sales"}
+    details["Selling price"] = book.selling_price()
+    details["Units sold"] = book.units_sold()
+    details["Last sold"] = book.last_sold_on()
+    details["Alerts"] = ", ".join(book.alerts(today)) or "none"
+    width = max(len(name) for name in details)
+    return "\n".join(
+        f"{name.ljust(width)}  {format_value(value)}" for name, value in details.items()
+    )
 
 
-def is_number(value: object) -> bool:
-    """Return True for ints and floats, which tables align to the right; booleans are not numbers.
+def book_rows(books: list[Book]) -> list[dict[str, object]]:
+    """Return the books as flat rows that all have the same columns, ready for a CSV file.
+
+    Each row has the fields of to_dict() except the sales history, then the selling price
+    and the copies sold so far. A field that a kind does not have, such as "condition" for
+    a new book, is None in that row.
 
     Args:
-        value: A value from a report row.
+        books: The books to export.
     """
-    return isinstance(value, int | float) and not isinstance(value, bool)
+    records = [
+        {key: value for key, value in book.to_dict().items() if key != "sales"}
+        | {"selling_price": book.selling_price(), "units_sold": book.units_sold()}
+        for book in books
+    ]
+    # dict.fromkeys keeps every column once, in the order it first appears.
+    columns = list(dict.fromkeys(key for record in records for key in record))
+    return [{column: record.get(column) for column in columns} for record in records]
 
 
 def format_table(rows: list[dict[str, object]]) -> str:
@@ -57,7 +110,7 @@ def format_table(rows: list[dict[str, object]]) -> str:
     if not rows:
         return "Nothing to report."
     keys = list(rows[0])
-    headers = [key.replace("_", " ").capitalize() for key in keys]
+    headers = [label(key) for key in keys]
     cells = [[format_value(row[key]) for key in keys] for row in rows]
     right_aligned = [all(is_number(row[key]) for row in rows) for key in keys]
     widths = [

@@ -1,9 +1,38 @@
 """Tests for display.py (owner: Yohannes)."""
 
+from datetime import date
+
 import pytest
 
 from bookstore import display
 from bookstore.models import Book
+
+
+class FakeBook:
+    """Stands in for a Book until models.py is merged: it answers what display.py asks."""
+
+    def __init__(self, record, price, units, alerts=(), last_sold=None):
+        self.record = record
+        self.price = price
+        self.units = units
+        self.alert_list = list(alerts)
+        self.last_sold = last_sold
+
+    def to_dict(self):
+        return dict(self.record)
+
+    def selling_price(self):
+        return self.price
+
+    def units_sold(self):
+        return self.units
+
+    def last_sold_on(self):
+        return self.last_sold
+
+    def alerts(self, today):
+        return self.alert_list
+
 
 ROWS = [
     {
@@ -43,10 +72,26 @@ def test_column_with_a_missing_value_is_text():
 
 @pytest.mark.parametrize(
     ("value", "text"),
-    [(12.5, "12.50"), (3, "3"), (None, "-"), ("fiction", "fiction"), (True, "True")],
+    [
+        (12.5, "12.50"),
+        (3, "3"),
+        (None, "-"),
+        ("fiction", "fiction"),
+        (True, "yes"),
+        (False, "no"),
+        (date(2026, 7, 2), "2026-07-02"),
+    ],
 )
 def test_format_value(value, text):
     assert display.format_value(value) == text
+
+
+@pytest.mark.parametrize(
+    ("key", "text"),
+    [("retail_value", "Retail value"), ("id", "ID"), ("isbn", "ISBN"), ("kind", "Kind")],
+)
+def test_label(key, text):
+    assert display.label(key) == text
 
 
 @pytest.mark.parametrize(
@@ -66,3 +111,33 @@ def test_format_books_shows_one_line_per_book_and_the_total(records):
     lines = display.format_books(books).splitlines()
     assert lines[:3] == [str(book) for book in books]
     assert lines[-1] == "Total: 3"
+
+
+def test_book_rows_share_the_same_columns_and_leave_out_the_sales(records):
+    books = [FakeBook(record, price=10.0, units=1) for record in records]
+    rows = display.book_rows(books)
+    assert len(rows) == 3
+    assert all(list(row) == list(rows[0]) for row in rows)
+    assert "sales" not in rows[0]
+    assert rows[0]["condition"] is None  # a new book has no condition
+    assert rows[2]["publisher"] is None  # nor does a collector book have a publisher
+    assert (rows[1]["selling_price"], rows[1]["units_sold"]) == (10.0, 1)
+
+
+def test_book_details_show_every_field_then_price_sales_and_alerts(records, today):
+    book = FakeBook(
+        records[1], price=12.0, units=1, alerts=["clearance"], last_sold=date(2026, 7, 2)
+    )
+    lines = display.format_book_details(book, today).splitlines()
+    details = {line[:13].strip(): line[13:].strip() for line in lines}
+    assert details["Title"] == "Cien años de soledad"
+    assert details["ISBN"] == "9788437604947"
+    assert details["Selling price"] == "12.00"
+    assert details["Last sold"] == "2026-07-02"
+    assert details["Alerts"] == "clearance"
+    assert "Sales" not in details
+
+
+def test_book_details_without_alerts_or_sales(records, today):
+    lines = display.format_book_details(FakeBook(records[2], 4050.0, 0), today).splitlines()
+    assert lines[-2:] == ["Last sold      -", "Alerts         none"]

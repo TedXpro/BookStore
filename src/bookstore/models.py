@@ -188,7 +188,7 @@ class UsedBook(Book):
     """
 
     kind = "used"
-    # Draft values: agree them as a team and keep docs/record-format.md in sync.
+    # Agreed values (issue #2): to change one, also update docs/record-format.md.
     CONDITION_MULTIPLIERS: dict[str, float] = {
         "like_new": 0.8,
         "good": 0.6,
@@ -245,7 +245,7 @@ class CollectorBook(Book):
     """
 
     kind = "collector"
-    # Draft values: agree them as a team and keep docs/record-format.md in sync.
+    # Agreed values (issue #2): to change one, also update docs/record-format.md.
     RARITY_MULTIPLIERS: dict[int, float] = {1: 1.2, 2: 1.5, 3: 2.0, 4: 3.0, 5: 5.0}
     SIGNED_MULTIPLIER = 1.5
     HIGH_VALUE_FROM = 500.0

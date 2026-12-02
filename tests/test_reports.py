@@ -1,7 +1,7 @@
 """Tests for reports.py (owner: Vinsensius).
 
-These examples show what the reports must do. Remove each skip mark once the report and
-the models it needs are implemented, then keep adding tests.
+Every test builds real books from the shared records in conftest.py, changing only the
+fields a test is about.
 """
 
 from datetime import date, timedelta
@@ -10,8 +10,6 @@ import pytest
 
 from bookstore.models import Book
 from bookstore.reports import action_alerts, ranking, valuation
-
-needs_report = pytest.mark.skip(reason="this report is not implemented yet")
 
 
 def make_books(records):
@@ -28,7 +26,9 @@ def sale(day, quantity=1):
     return {"date": day.isoformat(), "quantity": quantity, "unit_price": 18.9, "unit_cost": 10.4}
 
 
-@needs_report
+# --- valuation --------------------------------------------------------------------------------
+
+
 def test_valuation_has_one_row_per_kind_and_genre(records):
     rows = valuation(make_books(records))
     assert {(row["kind"], row["genre"]) for row in rows} == {
@@ -36,6 +36,53 @@ def test_valuation_has_one_row_per_kind_and_genre(records):
         ("used", "fiction"),
         ("collector", "fiction"),
     }
+
+
+def test_valuation_rows_are_sorted_by_kind_then_genre(records):
+    fantasy = book_like(records[0], id=4, title="The Hobbit", genre="fantasy")
+    rows = valuation([*make_books(records), fantasy])
+    assert [(row["kind"], row["genre"]) for row in rows] == [
+        ("collector", "fiction"),
+        ("new", "fantasy"),
+        ("new", "science fiction"),
+        ("used", "fiction"),
+    ]
+
+
+def test_valuation_adds_up_the_books_of_a_kind_and_genre(records):
+    # Two used books in good condition: 20.0 x 0.6 = 12.0 a copy.
+    second_copy = book_like(records[1], id=4, quantity=2, cost_price=5.0)
+    rows = valuation([Book.from_dict(records[1]), second_copy])
+    assert rows == [
+        {
+            "kind": "used",
+            "genre": "fiction",
+            "copies": 3,
+            "cost_value": 14.0,
+            "retail_value": 36.0,
+            "margin_percent": pytest.approx(61.11),
+        }
+    ]
+
+
+def test_valuation_rounds_money_to_two_decimals(records):
+    # Dune: 2 copies that cost 10.4 and sell at 18.9.
+    [row] = valuation([Book.from_dict(records[0])])
+    assert row["cost_value"] == 20.8
+    assert row["retail_value"] == 37.8
+    assert row["margin_percent"] == 44.97
+
+
+def test_valuation_of_an_empty_shop_is_empty():
+    assert valuation([]) == []
+
+
+def test_valuation_of_a_group_with_no_copies_has_zero_margin(records):
+    sold_out = book_like(records[0], quantity=0)
+    [row] = valuation([sold_out])
+    assert row["copies"] == 0
+    assert row["retail_value"] == 0.0
+    assert row["margin_percent"] == 0.0
 
 
 # --- action_alerts ----------------------------------------------------------------------------

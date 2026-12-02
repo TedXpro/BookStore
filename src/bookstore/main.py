@@ -2,14 +2,15 @@
 
 Owner: Yohannes. This is the only module that prints, and it never computes anything
 itself: input checks live in validators.py, pricing and alert rules in models.py, stock
-operations in inventory.py, files in storage.py and numbers in reports.py.
+operations in inventory.py, files in storage.py, numbers in reports.py and the layout of
+what it prints in display.py.
 """
 
 import argparse
 import sys
 from datetime import date
 
-from bookstore import storage, validators
+from bookstore import display, reports, storage, validators
 from bookstore.inventory import Inventory
 from bookstore.models import Book
 
@@ -173,19 +174,6 @@ def record_from_args(args: argparse.Namespace) -> dict[str, object]:
     return record
 
 
-def format_books(books: list[Book]) -> str:
-    """Return one line per book followed by the total, or a message when there are none.
-
-    Args:
-        books: The books to show, already filtered and in order.
-    """
-    if not books:
-        return "No books found."
-    lines = [str(book) for book in books]
-    lines.append(f"Total: {len(books)}")
-    return "\n".join(lines)
-
-
 def cmd_add(args: argparse.Namespace) -> None:
     """Add a book: validate every field, give it an id, save, and confirm."""
     record = record_from_args(args)
@@ -206,7 +194,7 @@ def cmd_list(args: argparse.Namespace) -> None:
         )
     else:
         books = inventory.books()
-    print(format_books(books))
+    print(display.format_books(books))
 
 
 def cmd_show(args: argparse.Namespace) -> None:
@@ -230,8 +218,22 @@ def cmd_sell(args: argparse.Namespace) -> None:
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    """Run the chosen function of reports.py and print its rows as a table."""
-    raise NotImplementedError
+    """Run the chosen report on every book and print its title, then its rows as a table."""
+    days = validators.validate_quantity(args.days, minimum=1)
+    top = validators.validate_quantity(args.top, minimum=1)
+    books = storage.load_books()
+    today = date.today()
+    if args.name == "valuation":
+        title = "Inventory valuation and profit margin"
+        rows = reports.valuation(books)
+    elif args.name == "alerts":
+        title = f"Restock, clearance and high-value alerts on {today.isoformat()}"
+        rows = reports.action_alerts(books, today)
+    else:
+        title = f"Bestsellers vs. dead stock over the last {days} days"
+        rows = reports.ranking(books, today, days=days, top=top)
+    print(title)
+    print(display.format_table(rows))
 
 
 def cmd_export(args: argparse.Namespace) -> None:

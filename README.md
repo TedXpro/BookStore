@@ -73,7 +73,8 @@ BookStore/
 │   ├── inventory.py          # Inventory: books by id, add/update/remove/sell/search
 │   ├── validators.py         # input rules, regex, cleaning
 │   ├── storage.py            # JSON load/save, CSV export, backups
-│   └── reports.py            # valuation, alerts, bestsellers vs. dead stock
+│   ├── reports.py            # valuation, alerts, bestsellers vs. dead stock
+│   └── display.py            # book lists and report tables as text
 └── tests/                    # one test file per module, shared records in conftest.py
 ```
 

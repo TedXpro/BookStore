@@ -13,7 +13,7 @@ Python I group project · IE University · Group 1
 | Alejandro | | Models lead | `models.py`, [record format](docs/record-format.md) |
 | Ella | | Quality and pitch lead | `validators.py`, bad-input testing, slides |
 | Jack | | Data lead | `storage.py`, `inventory.py` |
-| Vinsensius | | Reports lead | `reports.py`, sample data |
+| Vinsensius | VinsensiusF | Reports lead | `reports.py`, sample data |
 | Yohannes | TedXpro | Tech lead | `main.py`, CI, repository, integration |
 
 ## Getting started

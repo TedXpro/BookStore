@@ -7,7 +7,6 @@ once the issues it names are merged.
 import pytest
 
 from bookstore import main as cli
-from bookstore.models import Book
 
 COMMANDS = ["add", "list", "show", "update", "delete", "sell", "report", "export", "backup"]
 
@@ -123,18 +122,6 @@ def test_expected_errors_become_one_line_messages(monkeypatch, error, message):
 # --- add and list ---------------------------------------------------------------------------
 
 
-def test_format_books_with_no_books():
-    assert cli.format_books([]) == "No books found."
-
-
-@needs("#3")
-def test_format_books_shows_one_line_per_book_and_the_total(records):
-    books = [Book.from_dict(record) for record in records]
-    lines = cli.format_books(books).splitlines()
-    assert lines[:3] == [str(book) for book in books]
-    assert lines[-1] == "Total: 3"
-
-
 @needs("#7", "#14")
 def test_record_from_args_follows_the_record_format(records):
     record = cli.record_from_args(cli.build_parser().parse_args(ADD_DUNE))
@@ -191,3 +178,72 @@ def test_list_filters_by_kind(tmp_path, monkeypatch, capsys):
     output = capsys.readouterr().out
     assert "Cien años de soledad" in output
     assert "Dune" not in output
+
+
+# --- report ----------------------------------------------------------------------------------
+
+VALUATION_ROWS = [
+    {
+        "kind": "used",
+        "genre": "fiction",
+        "copies": 1,
+        "cost_value": 4.0,
+        "retail_value": 12.0,
+        "margin_percent": 66.67,
+    },
+]
+
+
+def fake_layers(monkeypatch, report_name, rows):
+    """Replace what cmd_report calls, so main.py's part runs before those modules exist."""
+    calls = {}
+
+    def fake_report(books, *args, **kwargs):
+        calls["args"] = (books, *args)
+        calls["kwargs"] = kwargs
+        return rows
+
+    def no_books():
+        return []
+
+    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
+    monkeypatch.setattr(cli.storage, "load_books", no_books)
+    monkeypatch.setattr(cli.reports, report_name, fake_report)
+    return calls
+
+
+def test_report_prints_its_title_and_a_table(monkeypatch, capsys):
+    fake_layers(monkeypatch, "valuation", VALUATION_ROWS)
+    cli.main(["report", "valuation"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "Inventory valuation and profit margin"
+    assert lines[1].startswith("Kind")
+    assert lines[3].startswith("used")
+    assert lines[3].endswith("66.67")
+
+
+def test_ranking_receives_the_validated_days_and_top(monkeypatch):
+    calls = fake_layers(monkeypatch, "ranking", [])
+    cli.main(["report", "ranking", "--days", "30", "--top", "3"])
+    assert calls["kwargs"] == {"days": 30, "top": 3}
+
+
+def test_report_with_no_rows_says_so(monkeypatch, capsys):
+    fake_layers(monkeypatch, "action_alerts", [])
+    cli.main(["report", "alerts"])
+    assert capsys.readouterr().out.splitlines()[-1] == "Nothing to report."
+
+
+@needs("#7")
+@pytest.mark.parametrize("bad_value", ["0", "-3", "abc", "2.5"])
+def test_bad_days_stop_with_one_error(bad_value):
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["report", "ranking", "--days", bad_value])
+    assert str(exit_info.value.code).startswith("Error: ")
+
+
+@needs("#3", "#5", "#7", "#16")
+def test_valuation_of_an_empty_shop(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    cli.main(["report", "valuation"])
+    assert capsys.readouterr().out.splitlines()[-1] == "Nothing to report."

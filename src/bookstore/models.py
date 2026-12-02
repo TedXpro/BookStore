@@ -24,7 +24,8 @@ class Book:
         quantity: Copies in stock.
         acquired_on: The day the copies arrived in the shop.
         isbn: ISBN-10 or ISBN-13 without hyphens, or None when the book has none.
-        sales: Past sales, each {"date": "YYYY-MM-DD", "quantity": int, "unit_price": float}.
+        sales: Past sales, each {"date": "YYYY-MM-DD", "quantity": int, "unit_price": float,
+            "unit_cost": float}.
         book_id: Unique id given by Inventory.add(); None until the book is added.
     """
 
@@ -62,7 +63,8 @@ class Book:
     def record_sale(self, quantity: int, sold_on: date) -> float:
         """Take copies out of stock, add the sale to the history and return its total.
 
-        The sale is recorded at the current selling_price().
+        The sale is recorded at the current selling_price() as its unit_price, and with the
+        current cost_price as its unit_cost, so its profit stays right if the cost changes.
 
         Args:
             quantity: Copies sold, at least 1.

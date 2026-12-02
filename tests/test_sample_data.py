@@ -76,6 +76,7 @@ def test_sales_happen_after_the_books_arrive(sample, today):
             assert arrived < date.fromisoformat(sale["date"]) <= today
             assert sale["quantity"] >= 1
             assert sale["unit_price"] > 0
+            assert sale["unit_cost"] == record["cost_price"]  # the sample never changes costs
 
 
 @pytest.mark.skip(reason="validators.py is not implemented yet")

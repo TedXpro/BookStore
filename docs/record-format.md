@@ -8,7 +8,7 @@
 
 | Field | Type | Rule |
 |---|---|---|
-| `id` | int | Unique, given by `Inventory.add()`. Not the ISBN: the same ISBN can be a new copy, a used copy and a signed edition. |
+| `id` | int | Unique, given by `Inventory.add()`. Not the ISBN: the same ISBN can be a new copy, a used copy and a signed edition. In Python the attribute is `book_id`, because `id` is a built-in function. |
 | `kind` | str | `"new"`, `"used"` or `"collector"`. `Book.from_dict()` uses it to pick the subclass. |
 | `title` | str | 1 to 120 characters, spaces cleaned. |
 | `author` | str | Title case. |
@@ -16,10 +16,10 @@
 | `isbn` | str or `null` | Digits only (no hyphens), 10 or 13 characters, valid check digit. Required for new books; `null` is allowed for used and collector books, since many older books have none. |
 | `shelf_code` | str | `AAA-A00`: 3-letter section, hyphen, aisle letter, 2-digit shelf. Example: `FIC-B04`. |
 | `cost_price` | float | Euros per copy the shop paid, greater than 0. |
-| `base_price` | float | Euros per copy before the kind's pricing rule, greater than 0. |
+| `base_price` | float | Euros per copy before the kind's pricing rule, greater than 0. For used and collector books it is the normal retail price of a new copy, which the multipliers below apply to, not the second-hand price. |
 | `quantity` | int | Copies in stock, 0 or more. |
 | `acquired_on` | str | `YYYY-MM-DD`, the day the copies arrived. |
-| `sales` | list | Each sale is `{"date": "YYYY-MM-DD", "quantity": int, "unit_price": float}`, with `unit_price` being the selling price at the time of the sale. |
+| `sales` | list | Each sale is `{"date": "YYYY-MM-DD", "quantity": int, "unit_price": float, "unit_cost": float}`, with `unit_price` being the selling price and `unit_cost` the book's `cost_price` at the time of the sale. Storing the cost keeps the profit of past sales right when `cost_price` changes later. |
 
 ## Extra fields per kind
 
@@ -57,7 +57,7 @@ These are the same records as `tests/conftest.py`.
     "base_price": 18.9,
     "quantity": 2,
     "acquired_on": "2026-10-01",
-    "sales": [{"date": "2026-11-20", "quantity": 3, "unit_price": 18.9}],
+    "sales": [{"date": "2026-11-20", "quantity": 3, "unit_price": 18.9, "unit_cost": 10.4}],
     "publisher": "Ace",
     "reorder_at": 3
   },
@@ -73,7 +73,7 @@ These are the same records as `tests/conftest.py`.
     "base_price": 20.0,
     "quantity": 1,
     "acquired_on": "2026-06-10",
-    "sales": [{"date": "2026-07-02", "quantity": 1, "unit_price": 12.0}],
+    "sales": [{"date": "2026-07-02", "quantity": 1, "unit_price": 12.0, "unit_cost": 4.0}],
     "condition": "good"
   },
   {

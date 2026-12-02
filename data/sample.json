@@ -15,102 +15,122 @@
       {
         "date": "2026-08-11",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-02",
         "quantity": 3,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-06",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-10",
         "quantity": 3,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-12",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-27",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-09-28",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-10-02",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-10-04",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-10-16",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-10-19",
         "quantity": 3,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-10-20",
         "quantity": 3,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-04",
         "quantity": 5,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-06",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-08",
         "quantity": 3,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-10",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-16",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-21",
         "quantity": 1,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-22",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       },
       {
         "date": "2026-11-27",
         "quantity": 2,
-        "unit_price": 18.9
+        "unit_price": 18.9,
+        "unit_cost": 11.6
       }
     ],
     "publisher": "Ace",
@@ -132,112 +152,134 @@
       {
         "date": "2026-07-27",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-08-12",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-08-14",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-08-19",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-01",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-12",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-14",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-15",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-17",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-09-22",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-06",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-15",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-16",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-24",
         "quantity": 2,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-27",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-10-30",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-05",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-07",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-10",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-15",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-24",
         "quantity": 3,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       },
       {
         "date": "2026-11-29",
         "quantity": 1,
-        "unit_price": 9.99
+        "unit_price": 9.99,
+        "unit_cost": 6.07
       }
     ],
     "publisher": "Signet Classic",
@@ -259,97 +301,116 @@
       {
         "date": "2026-06-20",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-07-09",
         "quantity": 2,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-08-13",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-08-27",
         "quantity": 2,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-09-09",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-09-15",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-09-21",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-09-23",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-10-05",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-10-06",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-10-19",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-10-24",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-05",
         "quantity": 2,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-17",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-20",
         "quantity": 6,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-22",
         "quantity": 2,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-24",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-26",
         "quantity": 1,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       },
       {
         "date": "2026-11-29",
         "quantity": 3,
-        "unit_price": 24.99
+        "unit_price": 24.99,
+        "unit_cost": 15.09
       }
     ],
     "publisher": "Harper",
@@ -371,87 +432,104 @@
       {
         "date": "2026-06-30",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-07-05",
         "quantity": 2,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-07-19",
         "quantity": 1,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-08-23",
         "quantity": 2,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-08-24",
         "quantity": 1,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-09-07",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-09-18",
         "quantity": 1,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-09-26",
         "quantity": 2,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-10-01",
         "quantity": 2,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-10-06",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-10-07",
         "quantity": 1,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-10-26",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-11-08",
         "quantity": 5,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-11-15",
         "quantity": 1,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-11-19",
         "quantity": 2,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-11-23",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       },
       {
         "date": "2026-11-24",
         "quantity": 3,
-        "unit_price": 15.99
+        "unit_price": 15.99,
+        "unit_cost": 10.32
       }
     ],
     "publisher": "William Morrow",
@@ -473,22 +551,26 @@
       {
         "date": "2026-08-02",
         "quantity": 1,
-        "unit_price": 14.99
+        "unit_price": 14.99,
+        "unit_cost": 8.28
       },
       {
         "date": "2026-08-13",
         "quantity": 1,
-        "unit_price": 14.99
+        "unit_price": 14.99,
+        "unit_cost": 8.28
       },
       {
         "date": "2026-11-23",
         "quantity": 1,
-        "unit_price": 14.99
+        "unit_price": 14.99,
+        "unit_cost": 8.28
       },
       {
         "date": "2026-11-24",
         "quantity": 1,
-        "unit_price": 14.99
+        "unit_price": 14.99,
+        "unit_cost": 8.28
       }
     ],
     "publisher": "Houghton Mifflin Harcourt",
@@ -510,37 +592,44 @@
       {
         "date": "2026-09-08",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-09-16",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-10-14",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-10-18",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-10-19",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-11-10",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       },
       {
         "date": "2026-11-21",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 7.47
       }
     ],
     "publisher": "Beacon Press",
@@ -562,32 +651,38 @@
       {
         "date": "2026-08-10",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       },
       {
         "date": "2026-08-14",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       },
       {
         "date": "2026-08-24",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       },
       {
         "date": "2026-11-10",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       },
       {
         "date": "2026-11-21",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       },
       {
         "date": "2026-11-23",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 6.25
       }
     ],
     "publisher": "DAW",
@@ -609,22 +704,26 @@
       {
         "date": "2026-08-29",
         "quantity": 1,
-        "unit_price": 16.0
+        "unit_price": 16.0,
+        "unit_cost": 9.57
       },
       {
         "date": "2026-10-15",
         "quantity": 1,
-        "unit_price": 16.0
+        "unit_price": 16.0,
+        "unit_cost": 9.57
       },
       {
         "date": "2026-11-05",
         "quantity": 1,
-        "unit_price": 16.0
+        "unit_price": 16.0,
+        "unit_cost": 9.57
       },
       {
         "date": "2026-11-17",
         "quantity": 1,
-        "unit_price": 16.0
+        "unit_price": 16.0,
+        "unit_cost": 9.57
       }
     ],
     "publisher": "Vintage",
@@ -646,32 +745,38 @@
       {
         "date": "2026-07-13",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       },
       {
         "date": "2026-08-15",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       },
       {
         "date": "2026-09-29",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       },
       {
         "date": "2026-10-10",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       },
       {
         "date": "2026-11-16",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       },
       {
         "date": "2026-11-28",
         "quantity": 1,
-        "unit_price": 28.0
+        "unit_price": 28.0,
+        "unit_cost": 16.01
       }
     ],
     "publisher": "Random House",
@@ -693,32 +798,38 @@
       {
         "date": "2026-09-17",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       },
       {
         "date": "2026-10-02",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       },
       {
         "date": "2026-10-31",
         "quantity": 2,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       },
       {
         "date": "2026-11-05",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       },
       {
         "date": "2026-11-06",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       },
       {
         "date": "2026-11-26",
         "quantity": 1,
-        "unit_price": 10.99
+        "unit_price": 10.99,
+        "unit_cost": 7.08
       }
     ],
     "publisher": "Philomel Books",
@@ -740,7 +851,8 @@
       {
         "date": "2026-07-08",
         "quantity": 2,
-        "unit_price": 13.0
+        "unit_price": 13.0,
+        "unit_cost": 7.25
       }
     ],
     "publisher": "Modern Library",
@@ -762,12 +874,14 @@
       {
         "date": "2026-11-22",
         "quantity": 1,
-        "unit_price": 8.99
+        "unit_price": 8.99,
+        "unit_cost": 5.09
       },
       {
         "date": "2026-11-29",
         "quantity": 1,
-        "unit_price": 8.99
+        "unit_price": 8.99,
+        "unit_cost": 5.09
       }
     ],
     "publisher": "Puffin",
@@ -789,12 +903,14 @@
       {
         "date": "2026-11-25",
         "quantity": 1,
-        "unit_price": 17.0
+        "unit_price": 17.0,
+        "unit_cost": 9.55
       },
       {
         "date": "2026-11-26",
         "quantity": 1,
-        "unit_price": 17.0
+        "unit_price": 17.0,
+        "unit_cost": 9.55
       }
     ],
     "publisher": "Ace",
@@ -864,32 +980,38 @@
       {
         "date": "2026-08-03",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       },
       {
         "date": "2026-08-27",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       },
       {
         "date": "2026-11-01",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       },
       {
         "date": "2026-11-03",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       },
       {
         "date": "2026-11-17",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       },
       {
         "date": "2026-11-19",
         "quantity": 1,
-        "unit_price": 5.99
+        "unit_price": 5.99,
+        "unit_cost": 1.4
       }
     ],
     "condition": "good"
@@ -910,27 +1032,32 @@
       {
         "date": "2026-08-26",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 5.21
       },
       {
         "date": "2026-11-08",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 5.21
       },
       {
         "date": "2026-11-14",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 5.21
       },
       {
         "date": "2026-11-15",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 5.21
       },
       {
         "date": "2026-11-17",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 5.21
       }
     ],
     "condition": "good"
@@ -951,37 +1078,44 @@
       {
         "date": "2026-08-23",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-08-27",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-10-15",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-11-01",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-11-09",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-11-24",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       },
       {
         "date": "2026-11-28",
         "quantity": 1,
-        "unit_price": 12.79
+        "unit_price": 12.79,
+        "unit_cost": 3.58
       }
     ],
     "condition": "like_new"
@@ -1002,27 +1136,32 @@
       {
         "date": "2026-07-13",
         "quantity": 1,
-        "unit_price": 6.59
+        "unit_price": 6.59,
+        "unit_cost": 2.66
       },
       {
         "date": "2026-09-08",
         "quantity": 1,
-        "unit_price": 6.59
+        "unit_price": 6.59,
+        "unit_cost": 2.66
       },
       {
         "date": "2026-10-18",
         "quantity": 1,
-        "unit_price": 6.59
+        "unit_price": 6.59,
+        "unit_cost": 2.66
       },
       {
         "date": "2026-11-05",
         "quantity": 1,
-        "unit_price": 6.59
+        "unit_price": 6.59,
+        "unit_cost": 2.66
       },
       {
         "date": "2026-11-20",
         "quantity": 2,
-        "unit_price": 6.59
+        "unit_price": 6.59,
+        "unit_cost": 2.66
       }
     ],
     "condition": "good"
@@ -1043,27 +1182,32 @@
       {
         "date": "2026-09-18",
         "quantity": 1,
-        "unit_price": 10.19
+        "unit_price": 10.19,
+        "unit_cost": 4.2
       },
       {
         "date": "2026-10-29",
         "quantity": 1,
-        "unit_price": 10.19
+        "unit_price": 10.19,
+        "unit_cost": 4.2
       },
       {
         "date": "2026-10-31",
         "quantity": 1,
-        "unit_price": 10.19
+        "unit_price": 10.19,
+        "unit_cost": 4.2
       },
       {
         "date": "2026-11-03",
         "quantity": 1,
-        "unit_price": 10.19
+        "unit_price": 10.19,
+        "unit_cost": 4.2
       },
       {
         "date": "2026-11-24",
         "quantity": 1,
-        "unit_price": 10.19
+        "unit_price": 10.19,
+        "unit_cost": 4.2
       }
     ],
     "condition": "good"
@@ -1084,27 +1228,32 @@
       {
         "date": "2026-07-21",
         "quantity": 1,
-        "unit_price": 7.2
+        "unit_price": 7.2,
+        "unit_cost": 2.31
       },
       {
         "date": "2026-08-02",
         "quantity": 1,
-        "unit_price": 7.2
+        "unit_price": 7.2,
+        "unit_cost": 2.31
       },
       {
         "date": "2026-09-16",
         "quantity": 1,
-        "unit_price": 7.2
+        "unit_price": 7.2,
+        "unit_cost": 2.31
       },
       {
         "date": "2026-09-25",
         "quantity": 1,
-        "unit_price": 7.2
+        "unit_price": 7.2,
+        "unit_cost": 2.31
       },
       {
         "date": "2026-11-21",
         "quantity": 1,
-        "unit_price": 7.2
+        "unit_price": 7.2,
+        "unit_cost": 2.31
       }
     ],
     "condition": "fair"
@@ -1125,37 +1274,44 @@
       {
         "date": "2026-07-14",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-08-27",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-09-06",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-09-19",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-10-09",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-11-03",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       },
       {
         "date": "2026-11-09",
         "quantity": 1,
-        "unit_price": 12.0
+        "unit_price": 12.0,
+        "unit_cost": 3.95
       }
     ],
     "condition": "good"
@@ -1176,22 +1332,26 @@
       {
         "date": "2026-08-07",
         "quantity": 1,
-        "unit_price": 13.6
+        "unit_price": 13.6,
+        "unit_cost": 2.82
       },
       {
         "date": "2026-09-09",
         "quantity": 1,
-        "unit_price": 13.6
+        "unit_price": 13.6,
+        "unit_cost": 2.82
       },
       {
         "date": "2026-09-30",
         "quantity": 1,
-        "unit_price": 13.6
+        "unit_price": 13.6,
+        "unit_cost": 2.82
       },
       {
         "date": "2026-11-18",
         "quantity": 1,
-        "unit_price": 13.6
+        "unit_price": 13.6,
+        "unit_cost": 2.82
       }
     ],
     "condition": "like_new"
@@ -1212,37 +1372,44 @@
       {
         "date": "2026-07-29",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-08-25",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-09-13",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-10-03",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-10-14",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-11-19",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       },
       {
         "date": "2026-11-26",
         "quantity": 1,
-        "unit_price": 14.4
+        "unit_price": 14.4,
+        "unit_cost": 5.71
       }
     ],
     "condition": "like_new"
@@ -1263,12 +1430,14 @@
       {
         "date": "2026-11-26",
         "quantity": 1,
-        "unit_price": 5.39
+        "unit_price": 5.39,
+        "unit_cost": 1.81
       },
       {
         "date": "2026-11-28",
         "quantity": 1,
-        "unit_price": 5.39
+        "unit_price": 5.39,
+        "unit_cost": 1.81
       }
     ],
     "condition": "good"
@@ -1289,7 +1458,8 @@
       {
         "date": "2026-08-18",
         "quantity": 1,
-        "unit_price": 6.8
+        "unit_price": 6.8,
+        "unit_cost": 1.84
       }
     ],
     "condition": "fair"
@@ -1310,7 +1480,8 @@
       {
         "date": "2026-08-07",
         "quantity": 1,
-        "unit_price": 3.6
+        "unit_price": 3.6,
+        "unit_cost": 1.13
       }
     ],
     "condition": "fair"
@@ -1441,7 +1612,8 @@
       {
         "date": "2026-08-20",
         "quantity": 1,
-        "unit_price": 72.0
+        "unit_price": 72.0,
+        "unit_cost": 41.86
       }
     ],
     "rarity": 1,

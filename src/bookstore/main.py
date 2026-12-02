@@ -2,16 +2,23 @@
 
 Owner: Yohannes. This is the only module that prints, and it never computes anything
 itself: input checks live in validators.py, pricing and alert rules in models.py, stock
-operations in inventory.py, files in storage.py and numbers in reports.py.
+operations in inventory.py, files in storage.py, numbers in reports.py and the layout of
+what it prints in display.py.
 """
 
 import argparse
 import sys
-from collections.abc import Callable
+from datetime import date
+
+from bookstore import display, reports, storage, validators
+from bookstore.inventory import Inventory
+from bookstore.models import Book
 
 KINDS = ("new", "used", "collector")
 REPORTS = ("valuation", "alerts", "ranking")
 EXPORTS = ("books", *REPORTS)
+DEFAULT_DAYS = 90
+DEFAULT_TOP = 5
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,16 +26,27 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bookstore",
         description="Inventory, sales and edition-based pricing for independent bookstores.",
+        suggest_on_error=True,
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-    _declare_add(commands.add_parser("add", help="add a book: new, used or collector"))
-    _declare_list(commands.add_parser("list", help="list books, optionally filtered"))
+    _declare_add(
+        commands.add_parser("add", help="add a book: new, used or collector", suggest_on_error=True)
+    )
+    _declare_list(
+        commands.add_parser("list", help="list books, optionally filtered", suggest_on_error=True)
+    )
     _declare_book_id(commands.add_parser("show", help="show every detail of one book"))
     _declare_update(commands.add_parser("update", help="change the fields of a book"))
     _declare_book_id(commands.add_parser("delete", help="delete a book"))
     _declare_sell(commands.add_parser("sell", help="record a sale and take copies out of stock"))
-    _declare_report(commands.add_parser("report", help="run one of the three reports"))
-    _declare_export(commands.add_parser("export", help="export the books or a report to CSV"))
+    _declare_report(
+        commands.add_parser("report", help="run one of the three reports", suggest_on_error=True)
+    )
+    _declare_export(
+        commands.add_parser(
+            "export", help="export the books or a report to CSV", suggest_on_error=True
+        )
+    )
     commands.add_parser("backup", help="copy the data file to data/backups/ with a timestamp")
     return parser
 
@@ -111,8 +129,14 @@ def _declare_sell(parser: argparse.ArgumentParser) -> None:
 def _declare_report(parser: argparse.ArgumentParser) -> None:
     """Add the report name and the options of the ranking."""
     parser.add_argument("name", choices=REPORTS, help="which report to run")
-    parser.add_argument("--days", default="90", help="ranking period in days (default: 90)")
-    parser.add_argument("--top", default="5", help="bestsellers to show (default: 5)")
+    parser.add_argument(
+        "--days",
+        default=str(DEFAULT_DAYS),
+        help=f"ranking period in days (default: {DEFAULT_DAYS})",
+    )
+    parser.add_argument(
+        "--top", default=str(DEFAULT_TOP), help=f"bestsellers to show (default: {DEFAULT_TOP})"
+    )
 
 
 def _declare_export(parser: argparse.ArgumentParser) -> None:
@@ -120,67 +144,222 @@ def _declare_export(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("what", choices=EXPORTS, help="the book list or one of the reports")
 
 
-def cmd_add(args: argparse.Namespace) -> None:
-    """Add a book.
+def record_from_args(args: argparse.Namespace) -> dict[str, object]:
+    """Validate the arguments of the add command and return a new record.
 
-    Validate every field with validators.py, build a record dict in the format of
-    docs/record-format.md, turn it into the right subclass with Book.from_dict(), add it
-    with Inventory.add(), save, and print "Added #<id>: <title>".
+    The record follows docs/record-format.md, so Book.from_dict() can turn it into the
+    right subclass. Its id stays None until Inventory.add() gives it one.
+
+    Args:
+        args: The parsed arguments of `add new`, `add used` or `add collector`.
+
+    Raises:
+        ValueError: If any value is invalid; the message comes from validators.py.
     """
-    raise NotImplementedError
+    acquired_on = validators.validate_date(args.acquired) if args.acquired else date.today()
+    record: dict[str, object] = {
+        "id": None,
+        "kind": args.kind,
+        "title": validators.validate_title(args.title),
+        "author": validators.validate_author(args.author),
+        "genre": validators.validate_genre(args.genre),
+        "isbn": validators.validate_isbn(args.isbn) if args.isbn else None,
+        "shelf_code": validators.validate_shelf_code(args.shelf),
+        "cost_price": validators.validate_price(args.cost),
+        "base_price": validators.validate_price(args.price),
+        "quantity": validators.validate_quantity(args.qty),
+        "acquired_on": acquired_on.isoformat(),
+        "sales": [],
+    }
+    if args.kind == "new":
+        record["publisher"] = validators.clean_text(args.publisher)
+        record["reorder_at"] = validators.validate_quantity(args.reorder_at)
+    elif args.kind == "used":
+        record["condition"] = validators.validate_condition(args.condition)
+    else:
+        record["rarity"] = validators.validate_rarity(args.rarity)
+        record["signed"] = args.signed
+    return record
+
+
+def cmd_add(args: argparse.Namespace) -> None:
+    """Add a book: validate every field, give it an id, save, and confirm."""
+    record = record_from_args(args)
+    inventory = Inventory(storage.load_books())
+    book_id = inventory.add(Book.from_dict(record))
+    storage.save_books(inventory.books())
+    print(f"Added #{book_id}: {record['title']}")
 
 
 def cmd_list(args: argparse.Namespace) -> None:
-    """List books: filter with Inventory.search() and print str(book) for each one."""
-    raise NotImplementedError
+    """List every book, or only those matching --kind, --genre and --search when given."""
+    inventory = Inventory(storage.load_books())
+    if args.kind or args.genre or args.search:
+        books = inventory.search(
+            kind=args.kind,
+            genre=validators.validate_genre(args.genre) if args.genre else None,
+            text=validators.clean_text(args.search) if args.search else None,
+        )
+    else:
+        books = inventory.books()
+    print(display.format_books(books))
+
+
+def run_report(
+    name: str,
+    books: list[Book],
+    *,
+    days: int = DEFAULT_DAYS,
+    top: int = DEFAULT_TOP,
+) -> tuple[str, list[dict[str, object]]]:
+    """Run one report and return its title and its rows, for the report and export commands.
+
+    Args:
+        name: "valuation", "alerts" or "ranking".
+        books: Every book in the shop.
+        days: The period of the ranking, in days.
+        top: How many bestsellers the ranking lists.
+    """
+    today = date.today()
+    if name == "valuation":
+        return "Inventory valuation and profit margin", reports.valuation(books)
+    if name == "alerts":
+        title = f"Restock, clearance and high-value alerts on {today.isoformat()}"
+        return title, reports.action_alerts(books, today)
+    title = f"Bestsellers vs. dead stock over the last {days} days"
+    return title, reports.ranking(books, today, days=days, top=top)
 
 
 def cmd_show(args: argparse.Namespace) -> None:
-    """Print every field of one book, its selling price and its alerts."""
-    raise NotImplementedError
+    """Print every field of one book, its selling price, its sales and its alerts."""
+    book = Inventory(storage.load_books()).get(args.book_id)
+    print(display.format_book_details(book, date.today()))
+
+
+def changes_from_args(args: argparse.Namespace) -> dict[str, object]:
+    """Validate only the options given to the update command and return the changes.
+
+    Each option is looked up in a dict that gives the field it changes and the validator
+    that checks it: --price becomes the "base_price" field, checked by validate_price().
+
+    Args:
+        args: The parsed arguments of the update command.
+
+    Returns:
+        The new value of each field to change, for example {"base_price": 22.0}.
+
+    Raises:
+        ValueError: If a value is invalid, or if no option was given.
+    """
+    fields = {
+        "title": ("title", validators.validate_title),
+        "author": ("author", validators.validate_author),
+        "genre": ("genre", validators.validate_genre),
+        "shelf": ("shelf_code", validators.validate_shelf_code),
+        "cost": ("cost_price", validators.validate_price),
+        "price": ("base_price", validators.validate_price),
+        "qty": ("quantity", validators.validate_quantity),
+        "isbn": ("isbn", validators.validate_isbn),
+        "publisher": ("publisher", validators.clean_text),
+        "reorder_at": ("reorder_at", validators.validate_quantity),
+        "condition": ("condition", validators.validate_condition),
+        "rarity": ("rarity", validators.validate_rarity),
+    }
+    changes = {
+        field: validate(getattr(args, option))
+        for option, (field, validate) in fields.items()
+        if getattr(args, option) is not None
+    }
+    if args.signed is not None:
+        changes["signed"] = args.signed
+    if not changes:
+        raise ValueError("Nothing to update: give at least one option, for example --price 12.50.")
+    return changes
 
 
 def cmd_update(args: argparse.Namespace) -> None:
-    """Validate only the flags that were given, apply them with Inventory.update() and save."""
-    raise NotImplementedError
+    """Change only the fields given as options, save, and print the book as it is now."""
+    changes = changes_from_args(args)
+    inventory = Inventory(storage.load_books())
+    book = inventory.update(args.book_id, changes)
+    storage.save_books(inventory.books())
+    print(f"Updated #{args.book_id}: {', '.join(display.label(field) for field in changes)}")
+    print(book)
 
 
 def cmd_delete(args: argparse.Namespace) -> None:
-    """Remove the book with Inventory.remove(), save, and print what was deleted."""
-    raise NotImplementedError
+    """Delete a book, save, and print what was deleted."""
+    inventory = Inventory(storage.load_books())
+    book = inventory.remove(args.book_id)
+    storage.save_books(inventory.books())
+    print(f"Deleted #{args.book_id}: {book.title}")
 
 
 def cmd_sell(args: argparse.Namespace) -> None:
-    """Validate the quantity and the date, call Inventory.sell(), save and print the total."""
-    raise NotImplementedError
+    """Record a sale, take the copies out of stock, save, and print the total."""
+    quantity = validators.validate_quantity(args.qty, minimum=1)
+    sold_on = validators.validate_date(args.date) if args.date else date.today()
+    inventory = Inventory(storage.load_books())
+    total = inventory.sell(args.book_id, quantity, sold_on)
+    storage.save_books(inventory.books())
+    title = inventory.get(args.book_id).title
+    print(f"Sold {quantity} x #{args.book_id} {title} for €{total:.2f}")
 
 
 def cmd_report(args: argparse.Namespace) -> None:
-    """Run the chosen function of reports.py and print its rows as a table."""
-    raise NotImplementedError
+    """Run the chosen report on every book and print its title, then its rows as a table."""
+    days = validators.validate_quantity(args.days, minimum=1)
+    top = validators.validate_quantity(args.top, minimum=1)
+    title, rows = run_report(args.name, storage.load_books(), days=days, top=top)
+    print(title)
+    print(display.format_table(rows))
 
 
 def cmd_export(args: argparse.Namespace) -> None:
-    """Build the rows (to_dict() of every book, or a report), export them and print the path."""
-    raise NotImplementedError
+    """Export the book list or one report to a CSV file in exports/, and print its path."""
+    books = storage.load_books()
+    if args.what == "books":
+        rows = display.book_rows(books)
+    else:
+        _title, rows = run_report(args.what, books)
+    path = storage.export_csv(rows, args.what)
+    print(f"Exported {len(rows)} rows to {path}")
 
 
 def cmd_backup(args: argparse.Namespace) -> None:
-    """Call storage.backup() and print where the copy was saved."""
-    raise NotImplementedError
+    """Copy the data file to data/backups/ with a timestamp, and print where it went."""
+    print(f"Backup saved to {storage.backup()}")
 
 
-COMMANDS: dict[str, Callable[[argparse.Namespace], None]] = {
-    "add": cmd_add,
-    "list": cmd_list,
-    "show": cmd_show,
-    "update": cmd_update,
-    "delete": cmd_delete,
-    "sell": cmd_sell,
-    "report": cmd_report,
-    "export": cmd_export,
-    "backup": cmd_backup,
-}
+def run_command(args: argparse.Namespace) -> None:
+    """Call the function that handles the parsed command.
+
+    Args:
+        args: The parsed command line; args.command is one of the subcommand names.
+
+    Raises:
+        ValueError: If no function handles the command.
+    """
+    if args.command == "add":
+        cmd_add(args)
+    elif args.command == "list":
+        cmd_list(args)
+    elif args.command == "show":
+        cmd_show(args)
+    elif args.command == "update":
+        cmd_update(args)
+    elif args.command == "delete":
+        cmd_delete(args)
+    elif args.command == "sell":
+        cmd_sell(args)
+    elif args.command == "report":
+        cmd_report(args)
+    elif args.command == "export":
+        cmd_export(args)
+    elif args.command == "backup":
+        cmd_backup(args)
+    else:
+        raise ValueError(f"Unknown command: {args.command}")
 
 
 def _message(error: Exception) -> str:
@@ -196,7 +375,7 @@ def main(argv: list[str] | None = None) -> None:
     """
     args = build_parser().parse_args(argv)
     try:
-        COMMANDS[args.command](args)
+        run_command(args)
     except NotImplementedError:
         # Remove this branch once every command is implemented.
         sys.exit(f"bookstore {args.command}: not implemented yet.")

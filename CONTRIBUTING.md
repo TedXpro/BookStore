@@ -82,7 +82,8 @@ Never send your code to someone else to commit: it would count as theirs.
 
 | Module | Does | Never |
 |---|---|---|
-| `main.py` | parses arguments, calls the other layers, prints results and errors | computes, validates or opens files |
+| `main.py` | parses arguments, calls the other layers, prints what `display.py` returns and every error | computes, validates or opens files |
+| `display.py` | turns books and report rows into text, and returns it | prints, opens files or computes numbers |
 | `validators.py` | checks and cleans raw text, raises `ValueError` with a clear message | prints or opens files |
 | `models.py` | the book classes: fields, prices, alerts, `to_dict()` / `from_dict()` | prints, opens files or reads arguments |
 | `inventory.py` | adds, finds, updates, removes, sells and searches books | prints or opens files |
@@ -90,6 +91,27 @@ Never send your code to someone else to commit: it would count as theirs.
 | `reports.py` | turns books into rows: lists of flat dicts | prints or opens files |
 
 Ruff blocks any `print()` outside `main.py`; reviewers check the rest.
+
+### Modules
+
+These come from Session XIII:
+
+- **Dependencies go one way.** `main.py` imports `inventory`, `storage`, `reports`, `validators` and `display`; those import `models`. `models.py` imports nothing from the project, and nothing imports `main.py`. This way there are never circular imports.
+- **Absolute imports**, grouped and sorted (standard library, then the project): `from bookstore.models import Book`. Ruff sorts them for you.
+- **No work at import time:** nothing at the top level of a module reads files, prints or computes. Constants only.
+- **No `utils.py` or `helpers.py` catch-all.** A new module only when a clear new responsibility appears, like `display.py` for what the terminal shows. Talk to the team before adding one.
+
+### Sizes
+
+Guidelines, not hard limits: going over one is a hint that something has two jobs.
+
+| What | Guideline | When it's over |
+|---|---|---|
+| Function | about 30 lines, one job, at most 3 levels of nesting | split it into helpers with clear names |
+| Module | about 300 lines | it probably has two responsibilities: talk to the team about splitting it |
+| Pull request | about 300 changed lines | split it into smaller PRs on the same issue |
+
+Ruff already enforces the hard limits on every function: at most 12 branches, 50 statements and 6 `return`s.
 
 ### Style
 

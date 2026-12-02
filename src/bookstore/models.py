@@ -31,6 +31,7 @@ class Book:
     """
 
     kind = "book"
+    PRICE_DECIMALS = 2  # prices are in euros and cents
 
     def __init__(
         self,
@@ -143,11 +144,15 @@ class Book:
 
     def stock_value(self) -> float:
         """Return the retail value of the copies in stock: quantity times selling price."""
-        raise NotImplementedError
+        return round(self.quantity * self.selling_price(), self.PRICE_DECIMALS)
 
     @staticmethod
     def margin_percent(cost: float, price: float) -> float:
         """Return the profit margin, in percent, of selling at `price` what cost `cost`.
+
+        The margin is the share of the price that is profit: (price - cost) / price * 100.
+        It is negative when the book sells below its cost. It is not rounded, so that
+        reports can add margins up before rounding.
 
         Args:
             cost: What the shop paid.
@@ -156,7 +161,9 @@ class Book:
         Raises:
             ValueError: If price is 0 or less.
         """
-        raise NotImplementedError
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError(f"price must be a positive number, got {price!r}.")
+        return (price - cost) / price * 100
 
     def to_dict(self) -> dict[str, object]:
         """Return the fields every kind shares as a JSON-ready dict; subclasses add theirs."""
@@ -271,7 +278,7 @@ class NewBook(Book):
 
     def selling_price(self) -> float:
         """Return the base price: new books sell at the standard retail price."""
-        raise NotImplementedError
+        return round(self.base_price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["restock"] when the quantity is at or below reorder_at, else [].
@@ -347,7 +354,8 @@ class UsedBook(Book):
 
     def selling_price(self) -> float:
         """Return the base price times the multiplier of the book's condition."""
-        raise NotImplementedError
+        price = self.base_price * self.CONDITION_MULTIPLIERS[self.condition]
+        return round(price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["clearance"] when no copy sold in the last CLEARANCE_AFTER_DAYS days, else [].
@@ -423,7 +431,10 @@ class CollectorBook(Book):
 
     def selling_price(self) -> float:
         """Return the base price times the rarity multiplier, times SIGNED_MULTIPLIER if signed."""
-        raise NotImplementedError
+        price = self.base_price * self.RARITY_MULTIPLIERS[self.rarity]
+        if self.signed:
+            price *= self.SIGNED_MULTIPLIER
+        return round(price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["high value"] when the selling price is at least HIGH_VALUE_FROM, else [].

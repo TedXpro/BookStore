@@ -108,8 +108,8 @@ Where each minimum requirement of the brief lives. **Owners: when your PR merges
 | V | JSON loaded and saved after every change, missing or corrupted file, `csv.DictWriter` | `storage.py` | Jack |
 | VI | Regex validation, string normalisation | `validators.py` → `validate_isbn()`, `validate_shelf_code()`, `clean_text()` | Ella |
 | VII | `argparse` with ≥ 5 subcommands and help, `pathlib`, backup command | `main.py` → `build_parser()` (9 subcommands, with `suggest_on_error`), `run_command()`, `cmd_backup()`; `storage.py` | Yohannes |
-| VIII | ≥ 2 classes with `__init__`, methods, `__str__`/`__repr__`, `to_dict()`/`from_dict()` | `models.py` → `Book` | Alejandro |
-| IX | Base class and subclasses, `super()`, an override called polymorphically, `@classmethod`, `@staticmethod` | `models.py` → `selling_price()`, `alerts()`, `Book.from_dict()`, `Book.margin_percent()` | Alejandro |
+| VIII | ≥ 2 classes with `__init__`, methods, `__str__`/`__repr__`, `to_dict()`/`from_dict()` | `models.py` → `Book`, `NewBook`, `UsedBook`, `CollectorBook`: `__init__()` (with value checks), `Book.__str__()`, `Book.__repr__()`, `to_dict()`, `Book.from_dict()`; methods such as `Book.record_sale()`, `Book.units_sold()`, `Book.last_sold_on()` | Alejandro |
+| IX | Base class and subclasses, `super()`, an override called polymorphically, `@classmethod`, `@staticmethod` | `models.py` → base `Book` with subclasses `NewBook`, `UsedBook`, `CollectorBook`; `super().__init__()` and `super().to_dict()` in each subclass; `selling_price()` and `alerts()` overridden in each subclass and called polymorphically by `Book.stock_value()`, `Book.__str__()` and `display.format_book_details()`; `@classmethod` `Book.from_dict()`; `@staticmethod` `Book.margin_percent()` | Alejandro |
 | X | Separate modules, `main.py` only coordinates | `src/bookstore/`: `main.py` calls the other layers, `display.py` turns their results into text | Everyone |
 
 ## AI use
@@ -120,5 +120,6 @@ Every AI tool we used, and what for, as the brief requires.
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
 | Claude Code | Helped write `scripts/make_sample_data.py` and `tests/test_sample_data.py`, and checked the ISBN check digits of the sample catalog |
-| Claude Code | Helped write the Book hierarchy in `models.py` (constructors with value checks, `to_dict()`, `from_dict()`, `__str__`, `__repr__`), the pricing (`selling_price()`, `stock_value()`, `margin_percent()`) and their tests in `tests/test_models.py`, following the patterns of Sessions VIII–X |
+| Claude Code | Helped write the Book hierarchy in `models.py` (constructors with value checks, `to_dict()`, `from_dict()`, `__str__`, `__repr__`), the pricing (`selling_price()`, `stock_value()`, `margin_percent()`), the alerts and sales (`alerts()`, `record_sale()`, `units_sold()`, `last_sold_on()`) and their tests in `tests/test_models.py`, following the patterns of Sessions VIII–X |
 | Claude Code | Helped write `reports.valuation()` and its tests (#16) |
+| Claude Code | Helped write `reports.action_alerts()`, `reports.ranking()` and their tests (#17) |

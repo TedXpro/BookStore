@@ -27,7 +27,7 @@ def records() -> list[dict[str, object]]:
             "base_price": 18.9,
             "quantity": 2,
             "acquired_on": "2026-10-01",
-            "sales": [{"date": "2026-11-20", "quantity": 3, "unit_price": 18.9}],
+            "sales": [{"date": "2026-11-20", "quantity": 3, "unit_price": 18.9, "unit_cost": 10.4}],
             "publisher": "Ace",
             "reorder_at": 3,
         },
@@ -43,7 +43,7 @@ def records() -> list[dict[str, object]]:
             "base_price": 20.0,
             "quantity": 1,
             "acquired_on": "2026-06-10",
-            "sales": [{"date": "2026-07-02", "quantity": 1, "unit_price": 12.0}],
+            "sales": [{"date": "2026-07-02", "quantity": 1, "unit_price": 12.0, "unit_cost": 4.0}],
             "condition": "good",
         },
         {

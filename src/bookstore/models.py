@@ -5,6 +5,7 @@ docs/record-format.md: to_dict() must produce exactly that format, and from_dict
 read it back. Models never print and never touch files.
 """
 
+import math
 from datetime import date
 
 
@@ -24,11 +25,13 @@ class Book:
         quantity: Copies in stock.
         acquired_on: The day the copies arrived in the shop.
         isbn: ISBN-10 or ISBN-13 without hyphens, or None when the book has none.
-        sales: Past sales, each {"date": "YYYY-MM-DD", "quantity": int, "unit_price": float}.
+        sales: Past sales, each {"date": "YYYY-MM-DD", "quantity": int, "unit_price": float,
+            "unit_cost": float}.
         book_id: Unique id given by Inventory.add(); None until the book is added.
     """
 
     kind = "book"
+    PRICE_DECIMALS = 2  # prices are in euros and cents
 
     def __init__(
         self,
@@ -45,7 +48,60 @@ class Book:
         sales: list[dict[str, object]] | None = None,
         book_id: int | None = None,
     ) -> None:
-        raise NotImplementedError
+        if not isinstance(acquired_on, date):
+            raise ValueError(f"acquired_on must be a date, got {acquired_on!r}.")
+        self.title = self._check_text("title", title)
+        self.author = self._check_text("author", author)
+        self.genre = self._check_text("genre", genre)
+        self.shelf_code = self._check_text("shelf_code", shelf_code)
+        self.cost_price = self._check_price("cost_price", cost_price)
+        self.base_price = self._check_price("base_price", base_price)
+        self.quantity = self._check_count("quantity", quantity)
+        self.acquired_on = acquired_on
+        self.isbn = isbn
+        # A new list for every book, with copies of the sales, so no two books share one.
+        self.sales = [dict(sale) for sale in sales] if sales is not None else []
+        self.book_id = book_id
+
+    @staticmethod
+    def _check_text(name: str, value: str) -> str:
+        """Return the text unchanged, or raise ValueError if it is empty.
+
+        Cleaning the text is the job of validators.py; this only refuses what no book can have.
+
+        Args:
+            name: The field name, for the error message.
+            value: The text to check.
+        """
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{name} must not be empty, got {value!r}.")
+        return value
+
+    @staticmethod
+    def _check_price(name: str, value: float) -> float:
+        """Return the price as a float, or raise ValueError if it is not a positive number.
+
+        Args:
+            name: The field name, for the error message.
+            value: The price to check, in euros.
+        """
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{name} must be a number, got {value!r}.")
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be a positive number, got {value!r}.")
+        return float(value)
+
+    @staticmethod
+    def _check_count(name: str, value: int) -> int:
+        """Return the count, or raise ValueError if it is not a whole number of 0 or more.
+
+        Args:
+            name: The field name, for the error message.
+            value: The count to check.
+        """
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name} must be a whole number of 0 or more, got {value!r}.")
+        return value
 
     def selling_price(self) -> float:
         """Return what a customer pays for one copy today; each subclass overrides it."""
@@ -62,16 +118,38 @@ class Book:
     def record_sale(self, quantity: int, sold_on: date) -> float:
         """Take copies out of stock, add the sale to the history and return its total.
 
-        The sale is recorded at the current selling_price().
+        The sale is recorded at the current selling_price() as its unit_price, and with the
+        current cost_price as its unit_cost, so its profit stays right if the cost changes.
 
         Args:
             quantity: Copies sold, at least 1.
             sold_on: The day of the sale.
 
         Raises:
-            ValueError: If there are not enough copies in stock.
+            ValueError: If quantity is not a whole number of 1 or more, if there are not
+                enough copies in stock, or if sold_on is before the book arrived.
         """
-        raise NotImplementedError
+        if self._check_count("quantity", quantity) == 0:
+            raise ValueError("quantity must be at least 1, got 0.")
+        if quantity > self.quantity:
+            raise ValueError(
+                f"Only {self.quantity} copies of {self.title!r} in stock, cannot sell {quantity}."
+            )
+        if not isinstance(sold_on, date) or sold_on < self.acquired_on:
+            raise ValueError(f"A sale must be on or after {self.acquired_on}, got {sold_on!r}.")
+        unit_price = self.selling_price()
+        self.sales.append(
+            {
+                "date": sold_on.isoformat(),
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "unit_cost": self.cost_price,
+            }
+        )
+        # Keep the history oldest first, even when a sale is recorded late.
+        self.sales.sort(key=lambda sale: sale["date"])
+        self.quantity -= quantity
+        return round(quantity * unit_price, self.PRICE_DECIMALS)
 
     def units_sold(self, since: date | None = None) -> int:
         """Return the copies sold on or after `since`, or all copies ever sold when it is None.
@@ -79,19 +157,29 @@ class Book:
         Args:
             since: The first day to count.
         """
-        raise NotImplementedError
+        return sum(
+            sale["quantity"]
+            for sale in self.sales
+            if since is None or date.fromisoformat(sale["date"]) >= since
+        )
 
     def last_sold_on(self) -> date | None:
         """Return the day of the most recent sale, or None if no copy was ever sold."""
-        raise NotImplementedError
+        if not self.sales:
+            return None
+        return max(date.fromisoformat(sale["date"]) for sale in self.sales)
 
     def stock_value(self) -> float:
         """Return the retail value of the copies in stock: quantity times selling price."""
-        raise NotImplementedError
+        return round(self.quantity * self.selling_price(), self.PRICE_DECIMALS)
 
     @staticmethod
     def margin_percent(cost: float, price: float) -> float:
         """Return the profit margin, in percent, of selling at `price` what cost `cost`.
+
+        The margin is the share of the price that is profit: (price - cost) / price * 100.
+        It is negative when the book sells below its cost. It is not rounded, so that
+        reports can add margins up before rounding.
 
         Args:
             cost: What the shop paid.
@@ -100,15 +188,32 @@ class Book:
         Raises:
             ValueError: If price is 0 or less.
         """
-        raise NotImplementedError
+        if not math.isfinite(price) or price <= 0:
+            raise ValueError(f"price must be a positive number, got {price!r}.")
+        return (price - cost) / price * 100
 
     def to_dict(self) -> dict[str, object]:
         """Return the fields every kind shares as a JSON-ready dict; subclasses add theirs."""
-        raise NotImplementedError
+        return {
+            "id": self.book_id,
+            "kind": self.kind,
+            "title": self.title,
+            "author": self.author,
+            "genre": self.genre,
+            "isbn": self.isbn,
+            "shelf_code": self.shelf_code,
+            "cost_price": self.cost_price,
+            "base_price": self.base_price,
+            "quantity": self.quantity,
+            "acquired_on": self.acquired_on.isoformat(),
+            "sales": [dict(sale) for sale in self.sales],
+        }
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> Book:
         """Rebuild the right subclass from a saved dict, chosen by its "kind" field.
+
+        The book is built through its constructor, so a loaded record is checked like a new one.
 
         Args:
             data: One record in the format of docs/record-format.md.
@@ -117,15 +222,39 @@ class Book:
             KeyError: If a required field is missing.
             ValueError: If "kind" is unknown or a value has the wrong format.
         """
-        raise NotImplementedError
+        book_classes = {
+            book_class.kind: book_class for book_class in (NewBook, UsedBook, CollectorBook)
+        }
+        book_class = book_classes.get(data["kind"])
+        if book_class is None:
+            raise ValueError(f"Unknown kind: {data['kind']!r}.")
+        shared_fields = {
+            "book_id": data["id"],
+            "title": data["title"],
+            "author": data["author"],
+            "genre": data["genre"],
+            "isbn": data["isbn"],
+            "shelf_code": data["shelf_code"],
+            "cost_price": data["cost_price"],
+            "base_price": data["base_price"],
+            "quantity": data["quantity"],
+            "acquired_on": date.fromisoformat(str(data["acquired_on"])),
+            "sales": data["sales"],
+        }
+        extra_fields = {name: data[name] for name in book_class.EXTRA_FIELDS}
+        # ** passes every key of each dict as a keyword argument: title=..., author=...
+        return book_class(**shared_fields, **extra_fields)
 
     def __str__(self) -> str:
         """Return one line for the list command: id, title, author, kind, price and stock."""
-        raise NotImplementedError
+        return (
+            f"#{self.book_id}  {self.title} — {self.author}  [{self.kind}]  "
+            f"€{self.selling_price():.2f}  {self.quantity} in stock"
+        )
 
     def __repr__(self) -> str:
         """Return a developer view, for example NewBook(book_id=1, title='Dune')."""
-        raise NotImplementedError
+        return f"{type(self).__name__}(book_id={self.book_id!r}, title={self.title!r})"
 
 
 class NewBook(Book):
@@ -139,6 +268,7 @@ class NewBook(Book):
     """
 
     kind = "new"
+    EXTRA_FIELDS = ("publisher", "reorder_at")
 
     def __init__(
         self,
@@ -157,11 +287,25 @@ class NewBook(Book):
         sales: list[dict[str, object]] | None = None,
         book_id: int | None = None,
     ) -> None:
-        raise NotImplementedError
+        super().__init__(
+            title=title,
+            author=author,
+            genre=genre,
+            shelf_code=shelf_code,
+            cost_price=cost_price,
+            base_price=base_price,
+            quantity=quantity,
+            acquired_on=acquired_on,
+            isbn=isbn,
+            sales=sales,
+            book_id=book_id,
+        )
+        self.publisher = self._check_text("publisher", publisher)
+        self.reorder_at = self._check_count("reorder_at", reorder_at)
 
     def selling_price(self) -> float:
         """Return the base price: new books sell at the standard retail price."""
-        raise NotImplementedError
+        return round(self.base_price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["restock"] when the quantity is at or below reorder_at, else [].
@@ -169,11 +313,14 @@ class NewBook(Book):
         Args:
             today: Not needed for new books, but every kind takes it.
         """
-        raise NotImplementedError
+        return ["restock"] if self.quantity <= self.reorder_at else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "publisher" and "reorder_at"."""
-        raise NotImplementedError
+        data = super().to_dict()
+        data["publisher"] = self.publisher
+        data["reorder_at"] = self.reorder_at
+        return data
 
 
 class UsedBook(Book):
@@ -186,7 +333,8 @@ class UsedBook(Book):
     """
 
     kind = "used"
-    # Draft values: agree them as a team and keep docs/record-format.md in sync.
+    EXTRA_FIELDS = ("condition",)
+    # Agreed values (issue #2): to change one, also update docs/record-format.md.
     CONDITION_MULTIPLIERS: dict[str, float] = {
         "like_new": 0.8,
         "good": 0.6,
@@ -211,25 +359,49 @@ class UsedBook(Book):
         sales: list[dict[str, object]] | None = None,
         book_id: int | None = None,
     ) -> None:
-        raise NotImplementedError
+        super().__init__(
+            title=title,
+            author=author,
+            genre=genre,
+            shelf_code=shelf_code,
+            cost_price=cost_price,
+            base_price=base_price,
+            quantity=quantity,
+            acquired_on=acquired_on,
+            isbn=isbn,
+            sales=sales,
+            book_id=book_id,
+        )
+        if condition not in self.CONDITION_MULTIPLIERS:
+            raise ValueError(
+                f"condition must be one of {', '.join(self.CONDITION_MULTIPLIERS)}, "
+                f"got {condition!r}."
+            )
+        self.condition = condition
 
     def selling_price(self) -> float:
         """Return the base price times the multiplier of the book's condition."""
-        raise NotImplementedError
+        price = self.base_price * self.CONDITION_MULTIPLIERS[self.condition]
+        return round(price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["clearance"] when no copy sold in the last CLEARANCE_AFTER_DAYS days, else [].
 
-        A book that never sold counts from acquired_on.
+        A book that never sold counts from acquired_on. Exactly CLEARANCE_AFTER_DAYS days
+        without a sale is already enough for the alert.
 
         Args:
             today: The date to count the days back from.
         """
-        raise NotImplementedError
+        last_activity = self.last_sold_on() or self.acquired_on
+        days_unsold = (today - last_activity).days
+        return ["clearance"] if days_unsold >= self.CLEARANCE_AFTER_DAYS else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "condition"."""
-        raise NotImplementedError
+        data = super().to_dict()
+        data["condition"] = self.condition
+        return data
 
 
 class CollectorBook(Book):
@@ -243,7 +415,8 @@ class CollectorBook(Book):
     """
 
     kind = "collector"
-    # Draft values: agree them as a team and keep docs/record-format.md in sync.
+    EXTRA_FIELDS = ("rarity", "signed")
+    # Agreed values (issue #2): to change one, also update docs/record-format.md.
     RARITY_MULTIPLIERS: dict[int, float] = {1: 1.2, 2: 1.5, 3: 2.0, 4: 3.0, 5: 5.0}
     SIGNED_MULTIPLIER = 1.5
     HIGH_VALUE_FROM = 500.0
@@ -265,11 +438,33 @@ class CollectorBook(Book):
         sales: list[dict[str, object]] | None = None,
         book_id: int | None = None,
     ) -> None:
-        raise NotImplementedError
+        super().__init__(
+            title=title,
+            author=author,
+            genre=genre,
+            shelf_code=shelf_code,
+            cost_price=cost_price,
+            base_price=base_price,
+            quantity=quantity,
+            acquired_on=acquired_on,
+            isbn=isbn,
+            sales=sales,
+            book_id=book_id,
+        )
+        # bool is a kind of int, so True would pass as rarity 1 without the first check.
+        if isinstance(rarity, bool) or rarity not in self.RARITY_MULTIPLIERS:
+            raise ValueError(f"rarity must be a whole number from 1 to 5, got {rarity!r}.")
+        if not isinstance(signed, bool):
+            raise ValueError(f"signed must be true or false, got {signed!r}.")
+        self.rarity = rarity
+        self.signed = signed
 
     def selling_price(self) -> float:
         """Return the base price times the rarity multiplier, times SIGNED_MULTIPLIER if signed."""
-        raise NotImplementedError
+        price = self.base_price * self.RARITY_MULTIPLIERS[self.rarity]
+        if self.signed:
+            price *= self.SIGNED_MULTIPLIER
+        return round(price, self.PRICE_DECIMALS)
 
     def alerts(self, today: date) -> list[str]:
         """Return ["high value"] when the selling price is at least HIGH_VALUE_FROM, else [].
@@ -277,8 +472,11 @@ class CollectorBook(Book):
         Args:
             today: Not needed for collector books, but every kind takes it.
         """
-        raise NotImplementedError
+        return ["high value"] if self.selling_price() >= self.HIGH_VALUE_FROM else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "rarity" and "signed"."""
-        raise NotImplementedError
+        data = super().to_dict()
+        data["rarity"] = self.rarity
+        data["signed"] = self.signed
+        return data

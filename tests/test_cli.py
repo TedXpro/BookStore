@@ -5,6 +5,7 @@ once the issues it names are merged.
 """
 
 import json
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -352,3 +353,105 @@ def test_backup_without_a_data_file_stops_with_one_error(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exit_info:
         cli.main(["backup"])
     assert str(exit_info.value.code).startswith("Error: ")
+
+
+# --- update and sell --------------------------------------------------------------------------
+
+
+class FakeBook:
+    """A book with only a title, for the messages main.py prints."""
+
+    def __init__(self, title):
+        self.title = title
+
+    def __str__(self):
+        return f"#2 {self.title}"
+
+
+class FakeInventory:
+    """Stands in for Inventory until inventory.py is merged, and remembers what it was asked."""
+
+    def __init__(self):
+        self.calls = []
+
+    def update(self, book_id, changes):
+        self.calls.append(("update", book_id, changes))
+        return FakeBook("Cien años de soledad")
+
+    def sell(self, book_id, quantity, sold_on):
+        self.calls.append(("sell", book_id, quantity, sold_on))
+        return 24.0
+
+    def get(self, book_id):
+        return FakeBook("Cien años de soledad")
+
+    def books(self):
+        return []
+
+
+def fake_inventory(monkeypatch):
+    """Replace Inventory, storage and the validators that update and sell call."""
+    inventory = FakeInventory()
+    monkeypatch.setattr(cli, "Inventory", lambda books: inventory)
+    monkeypatch.setattr(cli.storage, "load_books", no_books)
+    monkeypatch.setattr(cli.storage, "save_books", lambda books: inventory.calls.append("save"))
+    monkeypatch.setattr(cli.validators, "validate_price", float)
+    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
+    monkeypatch.setattr(cli.validators, "validate_date", date.fromisoformat)
+    return inventory
+
+
+def test_update_without_options_stops_with_one_error():
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["update", "2"])
+    assert str(exit_info.value.code).startswith("Error: Nothing to update")
+
+
+def test_update_changes_only_the_options_given(monkeypatch, capsys):
+    inventory = fake_inventory(monkeypatch)
+    cli.main(["update", "2", "--price", "22", "--qty", "3"])
+    assert inventory.calls == [("update", 2, {"base_price": 22.0, "quantity": 3}), "save"]
+    assert capsys.readouterr().out.splitlines()[0] == "Updated #2: Base price, Quantity"
+
+
+def test_update_can_unsign_a_collector_book(monkeypatch):
+    inventory = fake_inventory(monkeypatch)
+    cli.main(["update", "3", "--no-signed"])
+    assert inventory.calls[0] == ("update", 3, {"signed": False})
+
+
+def test_sell_records_the_validated_sale(monkeypatch, capsys):
+    inventory = fake_inventory(monkeypatch)
+    cli.main(["sell", "2", "--qty", "2", "--date", "2026-12-01"])
+    assert inventory.calls == [("sell", 2, 2, date(2026, 12, 1)), "save"]
+    assert capsys.readouterr().out.strip() == "Sold 2 x #2 Cien años de soledad for €24.00"
+
+
+@needs("#3", "#5", "#6", "#7", "#12", "#14")
+def test_updated_price_is_saved(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["update", "2", "--price", "22"])
+    saved = json.loads((tmp_path / "data" / "records.json").read_text(encoding="utf-8"))
+    assert saved[1]["base_price"] == 22.0
+
+
+@needs("#3", "#5", "#6", "#7", "#12", "#14")
+def test_update_a_field_the_kind_does_not_have(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["update", "1", "--condition", "good"])  # book 1 is a new book
+    assert str(exit_info.value.code).startswith("Error: ")
+
+
+@needs("#3", "#4", "#5", "#6", "#7", "#11", "#12")
+def test_selling_more_than_in_stock_saves_nothing(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    data_file = tmp_path / "data" / "records.json"
+    before = data_file.read_text(encoding="utf-8")
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["sell", "2", "--qty", "5"])  # only 1 copy in stock
+    assert str(exit_info.value.code).startswith("Error: ")
+    assert data_file.read_text(encoding="utf-8") == before

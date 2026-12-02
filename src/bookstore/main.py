@@ -236,9 +236,55 @@ def cmd_show(args: argparse.Namespace) -> None:
     print(display.format_book_details(book, date.today()))
 
 
+def changes_from_args(args: argparse.Namespace) -> dict[str, object]:
+    """Validate only the options given to the update command and return the changes.
+
+    Each option is looked up in a dict that gives the field it changes and the validator
+    that checks it: --price becomes the "base_price" field, checked by validate_price().
+
+    Args:
+        args: The parsed arguments of the update command.
+
+    Returns:
+        The new value of each field to change, for example {"base_price": 22.0}.
+
+    Raises:
+        ValueError: If a value is invalid, or if no option was given.
+    """
+    fields = {
+        "title": ("title", validators.validate_title),
+        "author": ("author", validators.validate_author),
+        "genre": ("genre", validators.validate_genre),
+        "shelf": ("shelf_code", validators.validate_shelf_code),
+        "cost": ("cost_price", validators.validate_price),
+        "price": ("base_price", validators.validate_price),
+        "qty": ("quantity", validators.validate_quantity),
+        "isbn": ("isbn", validators.validate_isbn),
+        "publisher": ("publisher", validators.clean_text),
+        "reorder_at": ("reorder_at", validators.validate_quantity),
+        "condition": ("condition", validators.validate_condition),
+        "rarity": ("rarity", validators.validate_rarity),
+    }
+    changes = {
+        field: validate(getattr(args, option))
+        for option, (field, validate) in fields.items()
+        if getattr(args, option) is not None
+    }
+    if args.signed is not None:
+        changes["signed"] = args.signed
+    if not changes:
+        raise ValueError("Nothing to update: give at least one option, for example --price 12.50.")
+    return changes
+
+
 def cmd_update(args: argparse.Namespace) -> None:
-    """Validate only the flags that were given, apply them with Inventory.update() and save."""
-    raise NotImplementedError
+    """Change only the fields given as options, save, and print the book as it is now."""
+    changes = changes_from_args(args)
+    inventory = Inventory(storage.load_books())
+    book = inventory.update(args.book_id, changes)
+    storage.save_books(inventory.books())
+    print(f"Updated #{args.book_id}: {', '.join(display.label(field) for field in changes)}")
+    print(book)
 
 
 def cmd_delete(args: argparse.Namespace) -> None:
@@ -250,8 +296,14 @@ def cmd_delete(args: argparse.Namespace) -> None:
 
 
 def cmd_sell(args: argparse.Namespace) -> None:
-    """Validate the quantity and the date, call Inventory.sell(), save and print the total."""
-    raise NotImplementedError
+    """Record a sale, take the copies out of stock, save, and print the total."""
+    quantity = validators.validate_quantity(args.qty, minimum=1)
+    sold_on = validators.validate_date(args.date) if args.date else date.today()
+    inventory = Inventory(storage.load_books())
+    total = inventory.sell(args.book_id, quantity, sold_on)
+    storage.save_books(inventory.books())
+    title = inventory.get(args.book_id).title
+    print(f"Sold {quantity} x #{args.book_id} {title} for €{total:.2f}")
 
 
 def cmd_report(args: argparse.Namespace) -> None:

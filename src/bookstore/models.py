@@ -126,9 +126,30 @@ class Book:
             sold_on: The day of the sale.
 
         Raises:
-            ValueError: If there are not enough copies in stock.
+            ValueError: If quantity is not a whole number of 1 or more, if there are not
+                enough copies in stock, or if sold_on is before the book arrived.
         """
-        raise NotImplementedError
+        if self._check_count("quantity", quantity) == 0:
+            raise ValueError("quantity must be at least 1, got 0.")
+        if quantity > self.quantity:
+            raise ValueError(
+                f"Only {self.quantity} copies of {self.title!r} in stock, cannot sell {quantity}."
+            )
+        if not isinstance(sold_on, date) or sold_on < self.acquired_on:
+            raise ValueError(f"A sale must be on or after {self.acquired_on}, got {sold_on!r}.")
+        unit_price = self.selling_price()
+        self.sales.append(
+            {
+                "date": sold_on.isoformat(),
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "unit_cost": self.cost_price,
+            }
+        )
+        # Keep the history oldest first, even when a sale is recorded late.
+        self.sales.sort(key=lambda sale: sale["date"])
+        self.quantity -= quantity
+        return round(quantity * unit_price, self.PRICE_DECIMALS)
 
     def units_sold(self, since: date | None = None) -> int:
         """Return the copies sold on or after `since`, or all copies ever sold when it is None.
@@ -136,11 +157,17 @@ class Book:
         Args:
             since: The first day to count.
         """
-        raise NotImplementedError
+        return sum(
+            sale["quantity"]
+            for sale in self.sales
+            if since is None or date.fromisoformat(sale["date"]) >= since
+        )
 
     def last_sold_on(self) -> date | None:
         """Return the day of the most recent sale, or None if no copy was ever sold."""
-        raise NotImplementedError
+        if not self.sales:
+            return None
+        return max(date.fromisoformat(sale["date"]) for sale in self.sales)
 
     def stock_value(self) -> float:
         """Return the retail value of the copies in stock: quantity times selling price."""
@@ -286,7 +313,7 @@ class NewBook(Book):
         Args:
             today: Not needed for new books, but every kind takes it.
         """
-        raise NotImplementedError
+        return ["restock"] if self.quantity <= self.reorder_at else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "publisher" and "reorder_at"."""
@@ -360,12 +387,15 @@ class UsedBook(Book):
     def alerts(self, today: date) -> list[str]:
         """Return ["clearance"] when no copy sold in the last CLEARANCE_AFTER_DAYS days, else [].
 
-        A book that never sold counts from acquired_on.
+        A book that never sold counts from acquired_on. Exactly CLEARANCE_AFTER_DAYS days
+        without a sale is already enough for the alert.
 
         Args:
             today: The date to count the days back from.
         """
-        raise NotImplementedError
+        last_activity = self.last_sold_on() or self.acquired_on
+        days_unsold = (today - last_activity).days
+        return ["clearance"] if days_unsold >= self.CLEARANCE_AFTER_DAYS else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "condition"."""
@@ -442,7 +472,7 @@ class CollectorBook(Book):
         Args:
             today: Not needed for collector books, but every kind takes it.
         """
-        raise NotImplementedError
+        return ["high value"] if self.selling_price() >= self.HIGH_VALUE_FROM else []
 
     def to_dict(self) -> dict[str, object]:
         """Return Book.to_dict() plus "rarity" and "signed"."""

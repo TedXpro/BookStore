@@ -119,3 +119,4 @@ Every AI tool we used, and what for, as the brief requires.
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
 | Claude Code | Helped write `reports.valuation()` and its tests (#16) |
+| Claude Code | Helped write `scripts/make_sample_data.py` and `tests/test_sample_data.py`, and checked the ISBN check digits of the sample catalog |

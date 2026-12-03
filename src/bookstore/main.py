@@ -1,16 +1,17 @@
 """Command-line interface: parse the command, call the right layer, print the result.
 
-Owner: Yohannes. This is the only module that prints, and it never computes anything
-itself: input checks live in validators.py, pricing and alert rules in models.py, stock
-operations in inventory.py, files in storage.py, numbers in reports.py and the layout of
-what it prints in display.py.
+Owner: Yohannes. With shell.py, this is the only module that prints, and it never
+computes anything itself: input checks live in validators.py, pricing and alert rules in
+models.py, stock operations in inventory.py, files in storage.py, numbers in reports.py and
+the layout of what it prints in display.py. Run with no command, it opens the interactive
+shell of shell.py instead.
 """
 
 import argparse
 import sys
 from datetime import date
 
-from bookstore import display, reports, storage, validators
+from bookstore import display, reports, shell, storage, validators
 from bookstore.inventory import Inventory
 from bookstore.models import Book
 
@@ -367,20 +368,39 @@ def _message(error: Exception) -> str:
     return str(error.args[0]) if error.args else type(error).__name__
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Run one command, turning every expected error into a one-line message.
+def run_safely(args: argparse.Namespace) -> str | None:
+    """Run one parsed command and return the error message if it failed, or None.
+
+    Every expected error becomes a one-line message, so neither the single command
+    nor the interactive shell ever shows a traceback.
 
     Args:
-        argv: The arguments to parse; None means the real command line.
+        args: The parsed command line.
     """
-    args = build_parser().parse_args(argv)
     try:
         run_command(args)
     except NotImplementedError:
         # Remove this branch once every command is implemented.
-        sys.exit(f"bookstore {args.command}: not implemented yet.")
+        return f"bookstore {args.command}: not implemented yet."
     except (ValueError, KeyError, FileNotFoundError) as error:
-        sys.exit(f"Error: {_message(error)}")
+        return f"Error: {_message(error)}"
+    return None
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Run one command, or open the interactive shell when no command is given.
+
+    Args:
+        argv: The arguments to parse; None means the real command line.
+    """
+    words = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    if not words:
+        shell.start(parser, run_safely)
+        return
+    error = run_safely(parser.parse_args(words))
+    if error:
+        sys.exit(error)
 
 
 if __name__ == "__main__":

@@ -84,19 +84,20 @@ Never send your code to someone else to commit: it would count as theirs.
 |---|---|---|
 | `main.py` | parses arguments, calls the other layers, prints what `display.py` returns and every error | computes, validates or opens files |
 | `display.py` | turns books and report rows into text, and returns it | prints, opens files or computes numbers |
+| `shell.py` | the interactive `bookstore>` prompt: reads lines and runs them with `main.py`'s parser and run function | imports `main.py`, computes, validates or opens files |
 | `validators.py` | checks and cleans raw text, raises `ValueError` with a clear message | prints or opens files |
 | `models.py` | the book classes: fields, prices, alerts, `to_dict()` / `from_dict()` | prints, opens files or reads arguments |
 | `inventory.py` | adds, finds, updates, removes, sells and searches books | prints or opens files |
 | `storage.py` | the only module that reads or writes files (JSON, CSV, backups) | prints or computes reports |
 | `reports.py` | turns books into rows: lists of flat dicts | prints or opens files |
 
-Ruff blocks any `print()` outside `main.py`; reviewers check the rest.
+Ruff blocks any `print()` outside `main.py` and `shell.py`; reviewers check the rest.
 
 ### Modules
 
 These come from Session XIII:
 
-- **Dependencies go one way.** `main.py` imports `inventory`, `storage`, `reports`, `validators` and `display`; those import `models`. `models.py` imports nothing from the project, and nothing imports `main.py`. This way there are never circular imports.
+- **Dependencies go one way.** `main.py` imports `inventory`, `storage`, `reports`, `validators`, `display` and `shell`; those import `models`, except `shell`, which gets what it needs from `main.py` as arguments. `models.py` and `shell.py` import nothing from the project, and nothing imports `main.py`. This way there are never circular imports.
 - **Absolute imports**, grouped and sorted (standard library, then the project): `from bookstore.models import Book`. Ruff sorts them for you.
 - **No work at import time:** nothing at the top level of a module reads files, prints or computes. Constants only.
 - **No `utils.py` or `helpers.py` catch-all.** A new module only when a clear new responsibility appears, like `display.py` for what the terminal shows. Talk to the team before adding one.

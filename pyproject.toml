@@ -62,7 +62,8 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"src/bookstore/main.py" = ["T201"]          # the only module allowed to print
+"src/bookstore/main.py" = ["T201"]          # main.py and shell.py are the only modules
+"src/bookstore/shell.py" = ["T201"]         # allowed to print
 "scripts/*.py" = ["T201"]
 "tests/*.py" = ["ANN", "D", "PLR2004"]
 

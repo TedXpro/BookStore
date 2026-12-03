@@ -63,7 +63,23 @@ class Inventory:
             KeyError: If no book has this id.
             ValueError: If a field does not exist for this kind of book.
         """
-        raise NotImplementedError
+        book = self.get(book_id)
+        allowed_fields = {
+            "title",
+            "author",
+            "genre",
+            "shelf_code",
+            "cost_price",
+            "base_price",
+            "quantity",
+            "isbn",
+        } | set(getattr(book, "EXTRA_FIELDS", ()))
+        for field in changes:
+            if field not in allowed_fields:
+                raise ValueError(f"Invalid field {field} for {book.kind} book")
+        for field, value in changes.items():
+            setattr(book, field, value)
+        return book
 
     def remove(self, book_id: int) -> Book:
         """Delete a book and return it, so main.py can say what was deleted.
@@ -90,7 +106,8 @@ class Inventory:
             KeyError: If no book has this id.
             ValueError: If there are not enough copies in stock.
         """
-        raise NotImplementedError
+        book = self.get(book_id)
+        return book.record_sale(quantity, sold_on)
 
     def search(
         self,
@@ -106,8 +123,18 @@ class Inventory:
             genre: Genre to match exactly, in lower case.
             text: Text to find in the title or the author, ignoring case.
         """
-        raise NotImplementedError
+        return [
+            book
+            for book in self.books()
+            if (kind is None or book.kind == kind)
+            and (genre is None or book.genre == genre)
+            and (
+                text is None
+                or text.lower() in book.title.lower()
+                or text.lower() in book.author.lower()
+            )
+        ]
 
     def genres(self) -> set[str]:
         """Return the distinct genres in the shop."""
-        raise NotImplementedError
+        return {book.genre for book in self._books.values()}

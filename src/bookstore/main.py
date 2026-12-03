@@ -1,16 +1,17 @@
 """Command-line interface: parse the command, call the right layer, print the result.
 
-Owner: Yohannes. This is the only module that prints, and it never computes anything
-itself: input checks live in validators.py, pricing and alert rules in models.py, stock
-operations in inventory.py, files in storage.py, numbers in reports.py and the layout of
-what it prints in display.py.
+Owner: Yohannes. With shell.py, this is the only module that prints, and it never
+computes anything itself: input checks live in validators.py, pricing and alert rules in
+models.py, stock operations in inventory.py, files in storage.py, numbers in reports.py and
+the layout of what it prints in display.py. Run with no command, it opens the interactive
+shell of shell.py instead.
 """
 
 import argparse
 import sys
 from datetime import date
 
-from bookstore import display, reports, storage, validators
+from bookstore import display, reports, shell, storage, validators
 from bookstore.inventory import Inventory
 from bookstore.models import Book
 
@@ -188,7 +189,7 @@ def cmd_add(args: argparse.Namespace) -> None:
     inventory = Inventory(storage.load_books())
     book_id = inventory.add(Book.from_dict(record))
     storage.save_books(inventory.books())
-    print(f"Added #{book_id}: {record['title']}")
+    print(display.styled(f"Added #{book_id}: {record['title']}", "green"))
 
 
 def cmd_list(args: argparse.Namespace) -> None:
@@ -283,7 +284,8 @@ def cmd_update(args: argparse.Namespace) -> None:
     inventory = Inventory(storage.load_books())
     book = inventory.update(args.book_id, changes)
     storage.save_books(inventory.books())
-    print(f"Updated #{args.book_id}: {', '.join(display.label(field) for field in changes)}")
+    fields = ", ".join(display.label(field) for field in changes)
+    print(display.styled(f"Updated #{args.book_id}: {fields}", "green"))
     print(book)
 
 
@@ -292,7 +294,7 @@ def cmd_delete(args: argparse.Namespace) -> None:
     inventory = Inventory(storage.load_books())
     book = inventory.remove(args.book_id)
     storage.save_books(inventory.books())
-    print(f"Deleted #{args.book_id}: {book.title}")
+    print(display.styled(f"Deleted #{args.book_id}: {book.title}", "green"))
 
 
 def cmd_sell(args: argparse.Namespace) -> None:
@@ -303,7 +305,7 @@ def cmd_sell(args: argparse.Namespace) -> None:
     total = inventory.sell(args.book_id, quantity, sold_on)
     storage.save_books(inventory.books())
     title = inventory.get(args.book_id).title
-    print(f"Sold {quantity} x #{args.book_id} {title} for €{total:.2f}")
+    print(display.styled(f"Sold {quantity} x #{args.book_id} {title} for €{total:.2f}", "green"))
 
 
 def cmd_report(args: argparse.Namespace) -> None:
@@ -311,7 +313,7 @@ def cmd_report(args: argparse.Namespace) -> None:
     days = validators.validate_quantity(args.days, minimum=1)
     top = validators.validate_quantity(args.top, minimum=1)
     title, rows = run_report(args.name, storage.load_books(), days=days, top=top)
-    print(title)
+    print(display.styled(title, "bold"))
     print(display.format_table(rows))
 
 
@@ -323,12 +325,12 @@ def cmd_export(args: argparse.Namespace) -> None:
     else:
         _title, rows = run_report(args.what, books)
     path = storage.export_csv(rows, args.what)
-    print(f"Exported {len(rows)} rows to {path}")
+    print(display.styled(f"Exported {len(rows)} rows to {path}", "green"))
 
 
 def cmd_backup(args: argparse.Namespace) -> None:
     """Copy the data file to data/backups/ with a timestamp, and print where it went."""
-    print(f"Backup saved to {storage.backup()}")
+    print(display.styled(f"Backup saved to {storage.backup()}", "green"))
 
 
 def run_command(args: argparse.Namespace) -> None:
@@ -367,20 +369,58 @@ def _message(error: Exception) -> str:
     return str(error.args[0]) if error.args else type(error).__name__
 
 
-def main(argv: list[str] | None = None) -> None:
-    """Run one command, turning every expected error into a one-line message.
+def shop_status() -> str:
+    """Return the shop in one line, for the welcome of the interactive shell."""
+    books = storage.load_books()
+    return display.format_status(books, reports.action_alerts(books, date.today()))
+
+
+def describe_book(book_id: int) -> str:
+    """Return "#<id> <title>", for the question the shell asks before deleting a book.
 
     Args:
-        argv: The arguments to parse; None means the real command line.
+        book_id: The book to describe.
+
+    Raises:
+        KeyError: If no book has this id.
     """
-    args = build_parser().parse_args(argv)
+    book = Inventory(storage.load_books()).get(book_id)
+    return f"#{book_id} {book.title}"
+
+
+def run_safely(args: argparse.Namespace) -> str | None:
+    """Run one parsed command and return the error message if it failed, or None.
+
+    Every expected error becomes a one-line message, so neither the single command
+    nor the interactive shell ever shows a traceback.
+
+    Args:
+        args: The parsed command line.
+    """
     try:
         run_command(args)
     except NotImplementedError:
         # Remove this branch once every command is implemented.
-        sys.exit(f"bookstore {args.command}: not implemented yet.")
+        return f"bookstore {args.command}: not implemented yet."
     except (ValueError, KeyError, FileNotFoundError) as error:
-        sys.exit(f"Error: {_message(error)}")
+        return f"Error: {_message(error)}"
+    return None
+
+
+def main(argv: list[str] | None = None) -> None:
+    """Run one command, or open the interactive shell when no command is given.
+
+    Args:
+        argv: The arguments to parse; None means the real command line.
+    """
+    words = sys.argv[1:] if argv is None else argv
+    parser = build_parser()
+    if not words:
+        shell.start(parser, run_safely, status=shop_status, describe=describe_book)
+        return
+    error = run_safely(parser.parse_args(words))
+    if error:
+        sys.exit(display.styled(error, "red", sys.stderr))
 
 
 if __name__ == "__main__":

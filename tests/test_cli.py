@@ -144,14 +144,13 @@ def test_record_from_args_follows_the_record_format(records):
     assert record == {**records[0], "id": None, "sales": []}
 
 
-@needs("#5", "#6")
 def test_list_on_an_empty_shop(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(["list"])
     assert capsys.readouterr().out.strip() == "No books found."
 
 
-@needs("#3", "#5", "#6", "#7", "#14")
+@needs("#7", "#14")
 def test_added_book_survives_a_restart(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(ADD_DUNE)
@@ -162,7 +161,7 @@ def test_added_book_survives_a_restart(tmp_path, monkeypatch, capsys):
     assert "Total: 1" in output
 
 
-@needs("#3", "#5", "#6", "#7", "#14")
+@needs("#7", "#14")
 @pytest.mark.parametrize(
     ("option", "bad_value"),
     [
@@ -184,7 +183,7 @@ def test_bad_input_stops_with_one_error_and_saves_nothing(tmp_path, monkeypatch,
     assert not (tmp_path / "data" / "records.json").exists()
 
 
-@needs("#3", "#5", "#6", "#7", "#12", "#14")
+@needs("#7", "#14")
 def test_list_filters_by_kind(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(ADD_DUNE)
@@ -255,7 +254,7 @@ def test_bad_days_stop_with_one_error(bad_value):
     assert str(exit_info.value.code).startswith("Error: ")
 
 
-@needs("#3", "#5", "#7", "#16")
+@needs("#7")
 def test_valuation_of_an_empty_shop(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(["report", "valuation"])
@@ -296,7 +295,6 @@ def test_export_ranking_uses_the_default_period(monkeypatch):
     assert calls["kwargs"] == {"days": cli.DEFAULT_DAYS, "top": cli.DEFAULT_TOP}
 
 
-@needs("#3", "#4", "#5", "#6", "#11")
 def test_show_prints_the_details_of_one_book(tmp_path, monkeypatch, capsys, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -306,7 +304,6 @@ def test_show_prints_the_details_of_one_book(tmp_path, monkeypatch, capsys, reco
     assert "12.00" in output  # the price of a used book in good condition
 
 
-@needs("#3", "#5", "#6")
 @pytest.mark.parametrize("command", ["show", "delete"])
 def test_unknown_id_stops_with_one_error(tmp_path, monkeypatch, records, command):
     monkeypatch.chdir(tmp_path)
@@ -316,7 +313,6 @@ def test_unknown_id_stops_with_one_error(tmp_path, monkeypatch, records, command
     assert exit_info.value.code == "Error: No book with id 99"
 
 
-@needs("#3", "#5", "#6")
 def test_deleted_book_is_gone_after_a_restart(tmp_path, monkeypatch, capsys, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -326,7 +322,6 @@ def test_deleted_book_is_gone_after_a_restart(tmp_path, monkeypatch, capsys, rec
     assert [record["id"] for record in saved] == [1, 3]
 
 
-@needs("#3", "#4", "#5", "#11", "#13")
 def test_export_books_writes_a_csv_file(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -337,7 +332,6 @@ def test_export_books_writes_a_csv_file(tmp_path, monkeypatch, records):
     assert len(lines) == 4
 
 
-@needs("#13")
 def test_backup_copies_the_data_file(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -347,7 +341,6 @@ def test_backup_copies_the_data_file(tmp_path, monkeypatch, records):
     assert copy.read_text(encoding="utf-8") == original.read_text(encoding="utf-8")
 
 
-@needs("#13")
 def test_backup_without_a_data_file_stops_with_one_error(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit) as exit_info:
@@ -427,7 +420,7 @@ def test_sell_records_the_validated_sale(monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == "Sold 2 x #2 Cien años de soledad for €24.00"
 
 
-@needs("#3", "#5", "#6", "#7", "#12", "#14")
+@needs("#7", "#14")
 def test_updated_price_is_saved(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -436,7 +429,7 @@ def test_updated_price_is_saved(tmp_path, monkeypatch, records):
     assert saved[1]["base_price"] == 22.0
 
 
-@needs("#3", "#5", "#6", "#7", "#12", "#14")
+@needs("#7", "#14")
 def test_update_a_field_the_kind_does_not_have(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -445,7 +438,7 @@ def test_update_a_field_the_kind_does_not_have(tmp_path, monkeypatch, records):
     assert str(exit_info.value.code).startswith("Error: ")
 
 
-@needs("#3", "#4", "#5", "#6", "#7", "#11", "#12")
+@needs("#7")
 def test_selling_more_than_in_stock_saves_nothing(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -455,3 +448,20 @@ def test_selling_more_than_in_stock_saves_nothing(tmp_path, monkeypatch, records
         cli.main(["sell", "2", "--qty", "5"])  # only 1 copy in stock
     assert str(exit_info.value.code).startswith("Error: ")
     assert data_file.read_text(encoding="utf-8") == before
+
+
+# --- what the interactive shell asks of main.py ------------------------------------------------
+
+
+def test_shop_status_counts_books_copies_and_alerts(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    assert cli.shop_status().startswith("3 books, 4 copies in stock.")
+
+
+def test_describe_book_for_the_delete_question(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    assert cli.describe_book(2) == "#2 Cien años de soledad"
+    with pytest.raises(KeyError):
+        cli.describe_book(99)

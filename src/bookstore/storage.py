@@ -4,7 +4,10 @@ Owner: Jack. No other module in src/ opens a file. Paths are relative to the fol
 tool runs from (the project root), as in the course examples.
 """
 
+import csv
 import json
+import shutil
+from datetime import datetime
 from pathlib import Path
 
 from bookstore.models import Book
@@ -61,7 +64,16 @@ def export_csv(rows: list[dict[str, object]], name: str) -> Path:
     Raises:
         ValueError: If there are no rows to export.
     """
-    raise NotImplementedError
+    if not rows:
+        raise ValueError("No rows to export")
+    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    file = EXPORT_DIR / f"{name}_{timestamp}.csv"
+    with file.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+    return file
 
 
 def backup() -> Path:
@@ -73,4 +85,10 @@ def backup() -> Path:
     Raises:
         FileNotFoundError: If there is no data file to back up yet.
     """
-    raise NotImplementedError
+    if not DATA_FILE.exists():
+        raise FileNotFoundError("No data file to back up")
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    file = BACKUP_DIR / f"records_{timestamp}.json"
+    shutil.copy2(DATA_FILE, file)
+    return file

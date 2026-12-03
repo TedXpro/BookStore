@@ -1,32 +1,45 @@
-"""Tests for shell.py (owner: Yohannes): step 1, the interactive prompt.
+"""Tests for the interactive shell: shell.py, questions.py and completion.py (owner: Yohannes).
 
-They are the specification of step 1: write shell.py until they all pass. A test "types"
-into the shell with typing(), and a fake run function records every command it receives,
-so these tests need no data file and no teammate's module.
+A test "types" into the shell with typing(), and a fake run function records every command
+it receives, so these tests need no data file. The guided add swaps the validators it uses
+for small checks, so it can be tested whatever state validators.py is in.
 """
+
+from datetime import date
 
 import pytest
 
+from bookstore import completion, questions, shell
 from bookstore import main as cli
-from bookstore import shell
+
+ALL_COMMANDS = ["add", "list", "show", "update", "delete", "sell", "report", "export", "backup"]
+
+# The answers to the guided add of a used book, in the order they are asked. The three empty
+# ones take the default copies and arrival date, and skip the ISBN.
+USED_ANSWERS = [
+    "used", "Rayuela", "Julio Cortázar", "fiction", "FIC-B12", "6", "15", "", "", "", "fair",
+]  # fmt: skip
 
 
 def typing(*lines):
     """Return a read_line function that types these lines, then presses Ctrl-D.
 
-    A line can also be an exception class, such as KeyboardInterrupt, to press Ctrl-C.
+    A line can be KeyboardInterrupt, to press Ctrl-C. Every prompt shown is kept in
+    read_line.prompts.
     """
     remaining = list(lines)
+    prompts = []
 
     def read_line(prompt):
-        assert prompt == shell.PROMPT
+        prompts.append(prompt)
         if not remaining:
             raise EOFError
         line = remaining.pop(0)
-        if isinstance(line, type) and issubclass(line, BaseException):
-            raise line
+        if line is KeyboardInterrupt:
+            raise KeyboardInterrupt
         return line
 
+    read_line.prompts = prompts
     return read_line
 
 
@@ -44,11 +57,46 @@ class FakeRun:
         return self.errors.get(args.command)
 
 
-def run_session(*lines, errors=None):
-    """Run a whole shell session with these lines, and return the fake run function."""
+def run_session(*lines, errors=None, status=None, describe=None):
+    """Run a whole session with these lines; return the fake run, with the prompts shown."""
     run = FakeRun(errors)
-    shell.start(cli.build_parser(), run, typing(*lines))
+    read_line = typing(*lines)
+    shell.start(cli.build_parser(), run, read_line, status=status, describe=describe)
+    run.prompts = read_line.prompts
     return run
+
+
+@pytest.fixture
+def checked(monkeypatch):
+    """Swap the validators of the guided add for small checks that work like the real ones."""
+
+    def price(text):
+        try:
+            value = float(text)
+        except ValueError:
+            raise ValueError(f"Price {text!r} is not a number, for example 12.50.") from None
+        if value <= 0:
+            raise ValueError("Price must be greater than 0.")
+        return value
+
+    text_checks = [
+        "validate_title",
+        "validate_author",
+        "validate_genre",
+        "validate_shelf_code",
+        "validate_isbn",
+        "validate_condition",
+        "clean_text",
+    ]
+    for name in text_checks:
+        monkeypatch.setattr(questions, name, str.strip)
+    monkeypatch.setattr(questions, "validate_price", price)
+    monkeypatch.setattr(questions, "validate_quantity", int)
+    monkeypatch.setattr(questions, "validate_rarity", int)
+    monkeypatch.setattr(questions, "validate_date", date.fromisoformat)
+
+
+# --- Step 1: the prompt -----------------------------------------------------------------------
 
 
 def test_commands_use_the_same_syntax_as_the_command_line():
@@ -116,7 +164,7 @@ def test_help_lists_every_command(capsys):
     run = run_session("help")
     assert run.commands == []
     output = capsys.readouterr().out
-    for command in ["add", "list", "show", "update", "delete", "sell", "report", "export"]:
+    for command in ALL_COMMANDS:
         assert command in output
 
 
@@ -129,6 +177,220 @@ def test_help_for_one_command_shows_its_options(line, capsys):
 
 def test_bookstore_with_no_command_opens_the_shell(monkeypatch):
     opened = []
-    monkeypatch.setattr(cli.shell, "start", lambda parser, run: opened.append(run))
+    monkeypatch.setattr(
+        cli.shell, "start", lambda parser, run, **hooks: opened.append((run, hooks))
+    )
     cli.main([])
-    assert opened == [cli.run_safely]
+    assert opened == [(cli.run_safely, {"status": cli.shop_status, "describe": cli.describe_book})]
+
+
+# --- Step 2: welcome, delete question, guided add ------------------------------------------
+
+
+def test_welcome_shows_the_shop_status(capsys):
+    run_session(status=lambda: "36 books, 247 copies in stock.")
+    assert "36 books, 247 copies in stock." in capsys.readouterr().out
+
+
+def test_a_broken_data_file_is_reported_and_the_session_goes_on(capsys):
+    def broken():
+        raise ValueError("data/records.json is corrupted")
+
+    run = run_session("list", status=broken)
+    assert run.commands == ["list"]
+    assert "Error: data/records.json is corrupted" in capsys.readouterr().err
+
+
+def test_no_status_while_a_module_it_needs_is_not_written(capsys):
+    def not_written():
+        raise NotImplementedError
+
+    run_session(status=not_written)
+    assert capsys.readouterr().err == ""
+
+
+@pytest.mark.parametrize(
+    ("answer", "deleted"), [("y", True), ("YES", True), ("n", False), ("", False)]
+)
+def test_delete_asks_first(answer, deleted, capsys):
+    run = run_session("delete 36", answer, describe=lambda book_id: f"#{book_id} Dune")
+    assert run.commands == (["delete"] if deleted else [])
+    assert "Delete #36 Dune? This cannot be undone. [y/N]" in run.prompts[1]
+    if not deleted:
+        assert "Nothing deleted." in capsys.readouterr().out
+
+
+def test_delete_of_an_unknown_id_asks_nothing_and_reports_the_error():
+    def unknown(book_id):
+        raise KeyError(f"No book with id {book_id}")
+
+    run = run_session("delete 99", describe=unknown)
+    assert run.commands == ["delete"]
+    assert len(run.prompts) == 2  # "delete 99", then Ctrl-D: no question in between
+
+
+def test_guided_add_asks_for_each_field_and_runs_a_normal_add(checked):
+    run = run_session("add", *USED_ANSWERS)
+    [args] = run.args
+    assert (args.command, args.kind, args.title, args.author) == (
+        "add",
+        "used",
+        "Rayuela",
+        "Julio Cortázar",
+    )
+    assert (args.cost, args.price, args.qty, args.condition, args.isbn) == (
+        "6.0",
+        "15.0",
+        "1",
+        "fair",
+        None,
+    )
+    assert args.acquired == date.today().isoformat()
+
+
+def test_guided_add_asks_again_after_a_bad_answer(checked, capsys):
+    answers = USED_ANSWERS.copy()
+    answers.insert(5, "abc")  # a cost that is not a number, before the right one
+    run = run_session("add", *answers)
+    assert run.args[0].cost == "6.0"
+    assert "'abc' is not a number" in capsys.readouterr().err
+    assert sum(prompt.startswith("What the shop paid") for prompt in run.prompts) == 2
+
+
+def test_guided_add_needs_an_answer_where_there_is_no_default(checked, capsys):
+    answers = USED_ANSWERS.copy()
+    answers.insert(1, "")  # Enter on the title
+    run = run_session("add", *answers)
+    assert run.args[0].title == "Rayuela"
+    assert "This one is needed." in capsys.readouterr().err
+
+
+def test_guided_add_asks_again_for_an_unknown_kind(checked, capsys):
+    run = run_session("add", "comic", *USED_ANSWERS)
+    assert run.args[0].kind == "used"
+    assert "Choose one of: new, used, collector." in capsys.readouterr().err
+
+
+def test_guided_add_of_a_new_book_asks_its_own_questions(checked):
+    run = run_session(
+        "add", "new", "Dune", "Frank Herbert", "science fiction", "SCI-A02", "10.4", "18.9",
+        "2", "2026-10-01", "9780441172719", "Ace", "",
+    )  # fmt: skip
+    args = run.args[0]
+    assert (args.isbn, args.publisher, args.reorder_at) == ("9780441172719", "Ace", "2")
+    assert (args.qty, args.acquired) == ("2", "2026-10-01")
+
+
+def test_guided_add_of_a_signed_collector_book(checked):
+    run = run_session(
+        "add", "collector", "Ficciones", "Jorge Luis Borges", "fiction", "RAR-C01", "600",
+        "900", "", "", "", "4", "y",
+    )  # fmt: skip
+    args = run.args[0]
+    assert (args.kind, args.rarity, args.signed, args.isbn) == ("collector", "4", True, None)
+
+
+def test_ctrl_c_cancels_the_guided_add(checked, capsys):
+    run = run_session("add", "used", "Rayuela", KeyboardInterrupt, "list")
+    assert run.commands == ["list"]
+    assert "Add cancelled: nothing was saved." in capsys.readouterr().out
+
+
+def test_ctrl_d_cancels_the_guided_add_and_ends_the_session(checked):
+    run = run_session("add", "used")
+    assert run.commands == []
+
+
+def test_guided_add_keeps_answers_as_typed_while_a_validator_is_not_written(checked, monkeypatch):
+    def not_written(text):
+        raise NotImplementedError
+
+    monkeypatch.setattr(questions, "validate_price", not_written)
+    run = run_session("add", *USED_ANSWERS)
+    assert run.args[0].cost == "6"
+
+
+# --- questions.py ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("default", "prompt"),
+    [(None, "Title: "), ("1", "Title [1]: "), ("", "Title (Enter to skip): ")],
+)
+def test_a_question_shows_its_default(default, prompt):
+    assert questions.Question("title", "Title", str, default).prompt() == prompt
+
+
+@pytest.mark.parametrize(
+    ("question", "answer", "words"),
+    [
+        (questions.Question("title", "Title", str), "Dune", ["Dune"]),
+        (
+            questions.Question("--author", "Author", str),
+            "Frank Herbert",
+            ["--author", "Frank Herbert"],
+        ),
+        (questions.Question("--isbn", "ISBN", str, ""), "", []),
+        (questions.Question("--signed", "Signed?", str, "no", flag=True), "yes", ["--signed"]),
+        (questions.Question("--signed", "Signed?", str, "no", flag=True), "no", []),
+    ],
+)
+def test_an_answer_becomes_command_line_words(question, answer, words):
+    assert question.words(answer) == words
+
+
+@pytest.mark.parametrize(
+    ("text", "answer"), [("y", True), (" YES ", True), ("n", False), ("No", False)]
+)
+def test_yes_or_no(text, answer):
+    assert questions.yes_or_no(text) is answer
+
+
+def test_yes_or_no_rejects_anything_else():
+    with pytest.raises(ValueError, match="Answer y or n"):
+        questions.yes_or_no("maybe")
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(True, "yes"), (False, "no"), (date(2026, 12, 3), "2026-12-03"), (12.5, "12.5")],
+)
+def test_as_text(value, text):
+    assert questions.as_text(value) == text
+
+
+# --- Step 3: Tab completion (colours are tested in test_display.py) ----------------------------
+
+
+@pytest.fixture
+def commands():
+    return completion.command_words(cli.build_parser())
+
+
+def test_command_words_come_from_the_parser(commands):
+    assert list(commands) == ALL_COMMANDS
+    assert commands["add"] == ["new", "used", "collector"]
+    assert commands["report"] == ["valuation", "alerts", "ranking"]
+    assert commands["export"] == ["books", "valuation", "alerts", "ranking"]
+    assert commands["list"] == []
+
+
+@pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        ("s", ["show", "sell"]),
+        ("re", ["report"]),
+        ("e", ["export", "exit"]),
+        ("add ", ["new", "used", "collector"]),
+        ("add u", ["used"]),
+        ("help ex", ["export"]),
+        ("show 2 ", []),
+        ("zzz", []),
+    ],
+)
+def test_completions(commands, line, words):
+    assert completion.completions(line, commands) == words
+
+
+def test_completion_of_an_empty_line_offers_every_command(commands):
+    assert completion.completions("", commands) == [*ALL_COMMANDS, "help", "quit", "exit"]

@@ -1,10 +1,18 @@
 """Display helpers: turn books and report rows into text for the terminal and rows for CSV.
 
-Owner: Yohannes. Every function returns a value and none of them prints: main.py prints
-what they return, so the layout can be tested without capturing the output.
+Owner: Yohannes. Every function returns a value and none of them prints: main.py and
+shell.py print what they return, so the layout can be tested without capturing the output.
+Colours are plain ANSI codes, used only when the output is a terminal and NO_COLOR is not
+set, so files, pipes and tests always get plain text.
 """
 
+import ctypes
+import functools
+import os
+import sys
+from collections import Counter
 from datetime import date
+from typing import TextIO
 
 from bookstore.models import Book
 
@@ -12,6 +20,11 @@ COLUMN_GAP = "  "
 DECIMALS = 2
 # Labels that are not just the field name with spaces and a capital letter.
 LABELS = {"id": "ID", "isbn": "ISBN"}
+# ANSI codes: the terminal shows the text between "\033[<code>m" and "\033[0m" in that style.
+STYLES = {"bold": "1", "dim": "2", "red": "31", "green": "32", "yellow": "33", "cyan": "36"}
+# Windows console API values used to switch ANSI codes on (see _windows_console_ready).
+STD_OUTPUT_HANDLE = -11
+ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004
 
 
 def label(key: str) -> str:
@@ -47,6 +60,17 @@ def is_number(value: object) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
+def count(number: int, word: str, plural: str | None = None) -> str:
+    """Return a number with its word in the singular or the plural: "1 book", "36 books".
+
+    Args:
+        number: How many.
+        word: The word in the singular.
+        plural: The plural when it is not just the word with an "s", such as "copies".
+    """
+    return f"{number} {word}" if number == 1 else f"{number} {plural or word + 's'}"
+
+
 def format_books(books: list[Book]) -> str:
     """Return one line per book followed by the total, or a message when there are none.
 
@@ -78,24 +102,44 @@ def format_book_details(book: Book, today: date) -> str:
     )
 
 
+def format_status(books: list[Book], alert_rows: list[dict[str, object]]) -> str:
+    """Return the shop in one line, for the welcome of the shell: books, copies and alerts.
+
+    Args:
+        books: Every book in the shop.
+        alert_rows: The rows of reports.action_alerts(), one per alert.
+    """
+    if not books:
+        return 'No books yet: type "add", or copy data/sample.json to data/records.json.'
+    copies = sum(book.quantity for book in books)
+    status = f"{count(len(books), 'book')}, {count(copies, 'copy', 'copies')} in stock."
+    if not alert_rows:
+        return f"{status} No alerts."
+    alerts = Counter(str(row["alert"]) for row in alert_rows)
+    details = ", ".join(f"{number} {alert}" for alert, number in alerts.items())
+    return f'{status} {count(len(alert_rows), "alert")}: {details} (type "report alerts").'
+
+
 def book_rows(books: list[Book]) -> list[dict[str, object]]:
     """Return the books as flat rows that all have the same columns, ready for a CSV file.
 
     Each row has the fields of to_dict() except the sales history, then the selling price
-    and the copies sold so far. A field that a kind does not have, such as "condition" for
-    a new book, is None in that row.
+    and the copies sold so far, always as the last two columns. A field that a kind does not
+    have, such as "condition" for a new book, is None in that row.
 
     Args:
         books: The books to export.
     """
     records = [
-        {key: value for key, value in book.to_dict().items() if key != "sales"}
-        | {"selling_price": book.selling_price(), "units_sold": book.units_sold()}
-        for book in books
+        {key: value for key, value in book.to_dict().items() if key != "sales"} for book in books
     ]
     # dict.fromkeys keeps every column once, in the order it first appears.
     columns = list(dict.fromkeys(key for record in records for key in record))
-    return [{column: record.get(column) for column in columns} for record in records]
+    return [
+        {column: record.get(column) for column in columns}
+        | {"selling_price": book.selling_price(), "units_sold": book.units_sold()}
+        for record, book in zip(records, books, strict=True)
+    ]
 
 
 def format_table(rows: list[dict[str, object]]) -> str:
@@ -136,3 +180,62 @@ def _format_line(texts: list[str], widths: list[int], right_aligned: list[bool])
         for text, width, right in zip(texts, widths, right_aligned, strict=True)
     ]
     return COLUMN_GAP.join(padded).rstrip()
+
+
+def paint(text: str, style: str, enabled: bool) -> str:
+    """Return the text wrapped in the ANSI codes of a style, or unchanged when not enabled.
+
+    Args:
+        text: The text to colour.
+        style: A key of STYLES, such as "red".
+        enabled: False to return the text as it is.
+    """
+    if not enabled:
+        return text
+    return f"\033[{STYLES[style]}m{text}\033[0m"
+
+
+def colour_enabled(stream: TextIO) -> bool:
+    """Return True when text written to this stream should be coloured.
+
+    Colours are off when the NO_COLOR environment variable is set (a common convention),
+    when the stream is not a terminal (a file, a pipe, the tests), and on a Windows console
+    that cannot show them.
+
+    Args:
+        stream: Where the text will be written, such as sys.stdout.
+    """
+    if "NO_COLOR" in os.environ:
+        return False
+    is_terminal = getattr(stream, "isatty", None)
+    if is_terminal is None or not is_terminal():
+        return False
+    return _windows_console_ready()
+
+
+def styled(text: str, style: str, stream: TextIO | None = None) -> str:
+    """Return the text in a style when its stream shows colours, plain text otherwise.
+
+    Args:
+        text: The text to colour.
+        style: A key of STYLES, such as "green".
+        stream: Where the text will be printed; None means sys.stdout.
+    """
+    return paint(text, style, colour_enabled(stream or sys.stdout))
+
+
+@functools.cache
+def _windows_console_ready() -> bool:
+    """Switch on ANSI codes in the Windows console, once, and return True if it worked.
+
+    Windows Terminal shows ANSI colours already; the classic console needs this switch.
+    Everywhere else ANSI codes always work.
+    """
+    if sys.platform != "win32":
+        return True
+    kernel32 = ctypes.windll.kernel32
+    handle = kernel32.GetStdHandle(STD_OUTPUT_HANDLE)
+    mode = ctypes.c_ulong()
+    if not kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+        return False
+    return bool(kernel32.SetConsoleMode(handle, mode.value | ENABLE_VIRTUAL_TERMINAL_PROCESSING))

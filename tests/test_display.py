@@ -140,3 +140,79 @@ def test_book_details_show_every_field_then_price_sales_and_alerts(records, toda
 def test_book_details_without_alerts_or_sales(records, today):
     lines = display.format_book_details(FakeBook(records[2], 4050.0, 0), today).splitlines()
     assert lines[-2:] == ["Last sold      -", "Alerts         none"]
+
+
+def test_book_rows_end_with_the_selling_price_and_the_copies_sold(records):
+    books = [FakeBook(record, price=10.0, units=1) for record in records]
+    assert list(display.book_rows(books)[0])[-2:] == ["selling_price", "units_sold"]
+
+
+# --- the welcome line of the shell ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("number", "word", "plural", "text"),
+    [(1, "book", None, "1 book"), (36, "book", None, "36 books"), (0, "alert", None, "0 alerts"),
+     (1, "copy", "copies", "1 copy"), (247, "copy", "copies", "247 copies")],
+)  # fmt: skip
+def test_count(number, word, plural, text):
+    assert display.count(number, word, plural) == text
+
+
+def test_status_of_an_empty_shop():
+    assert display.format_status([], []).startswith("No books yet")
+
+
+def test_status_counts_books_copies_and_each_kind_of_alert(records):
+    books = [Book.from_dict(record) for record in records]
+    alerts = [{"alert": "restock"}, {"alert": "clearance"}, {"alert": "restock"}]
+    assert display.format_status(books, alerts) == (
+        '3 books, 4 copies in stock. 3 alerts: 2 restock, 1 clearance (type "report alerts").'
+    )
+
+
+def test_status_without_alerts(records):
+    one_copy = Book.from_dict(records[2])
+    assert display.format_status([one_copy], []) == "1 book, 1 copy in stock. No alerts."
+
+
+# --- colours ------------------------------------------------------------------------------------
+
+
+class FakeStream:
+    """A stream that says whether it is a terminal."""
+
+    def __init__(self, is_terminal):
+        self.is_terminal = is_terminal
+
+    def isatty(self):
+        return self.is_terminal
+
+
+def test_paint_wraps_the_text_in_ansi_codes():
+    assert display.paint("Error", "red", enabled=True) == "\033[31mError\033[0m"
+    assert display.paint("Error", "red", enabled=False) == "Error"
+
+
+def test_colours_on_a_terminal(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(display, "_windows_console_ready", lambda: True)
+    assert display.colour_enabled(FakeStream(is_terminal=True)) is True
+    assert display.styled("Done", "green", FakeStream(is_terminal=True)) == "\033[32mDone\033[0m"
+
+
+def test_no_colours_in_a_file_or_a_pipe(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    assert display.colour_enabled(FakeStream(is_terminal=False)) is False
+    assert display.styled("Done", "green", FakeStream(is_terminal=False)) == "Done"
+
+
+def test_no_colours_when_no_color_is_set(monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    assert display.colour_enabled(FakeStream(is_terminal=True)) is False
+
+
+def test_no_colours_on_a_windows_console_that_cannot_show_them(monkeypatch):
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(display, "_windows_console_ready", lambda: False)
+    assert display.colour_enabled(FakeStream(is_terminal=True)) is False

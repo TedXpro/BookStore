@@ -138,7 +138,6 @@ def test_expected_errors_become_one_line_messages(monkeypatch, error, message):
 # --- add and list ---------------------------------------------------------------------------
 
 
-@needs("#7", "#14")
 def test_record_from_args_follows_the_record_format(records):
     record = cli.record_from_args(cli.build_parser().parse_args(ADD_DUNE))
     assert record == {**records[0], "id": None, "sales": []}
@@ -150,7 +149,6 @@ def test_list_on_an_empty_shop(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == "No books found."
 
 
-@needs("#7", "#14")
 def test_added_book_survives_a_restart(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(ADD_DUNE)
@@ -161,7 +159,6 @@ def test_added_book_survives_a_restart(tmp_path, monkeypatch, capsys):
     assert "Total: 1" in output
 
 
-@needs("#7", "#14")
 @pytest.mark.parametrize(
     ("option", "bad_value"),
     [
@@ -183,7 +180,6 @@ def test_bad_input_stops_with_one_error_and_saves_nothing(tmp_path, monkeypatch,
     assert not (tmp_path / "data" / "records.json").exists()
 
 
-@needs("#7", "#14")
 def test_list_filters_by_kind(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(ADD_DUNE)
@@ -246,7 +242,6 @@ def test_report_with_no_rows_says_so(monkeypatch, capsys):
     assert capsys.readouterr().out.splitlines()[-1] == "Nothing to report."
 
 
-@needs("#7")
 @pytest.mark.parametrize("bad_value", ["0", "-3", "abc", "2.5"])
 def test_bad_days_stop_with_one_error(bad_value):
     with pytest.raises(SystemExit) as exit_info:
@@ -254,7 +249,6 @@ def test_bad_days_stop_with_one_error(bad_value):
     assert str(exit_info.value.code).startswith("Error: ")
 
 
-@needs("#7")
 def test_valuation_of_an_empty_shop(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     cli.main(["report", "valuation"])
@@ -420,7 +414,6 @@ def test_sell_records_the_validated_sale(monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == "Sold 2 x #2 Cien años de soledad for €24.00"
 
 
-@needs("#7", "#14")
 def test_updated_price_is_saved(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -429,7 +422,6 @@ def test_updated_price_is_saved(tmp_path, monkeypatch, records):
     assert saved[1]["base_price"] == 22.0
 
 
-@needs("#7", "#14")
 def test_update_a_field_the_kind_does_not_have(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)
@@ -438,7 +430,6 @@ def test_update_a_field_the_kind_does_not_have(tmp_path, monkeypatch, records):
     assert str(exit_info.value.code).startswith("Error: ")
 
 
-@needs("#7")
 def test_selling_more_than_in_stock_saves_nothing(tmp_path, monkeypatch, records):
     monkeypatch.chdir(tmp_path)
     write_records(tmp_path, records)

@@ -5,19 +5,32 @@ a clean value or raises ValueError with a message the user can act on, for examp
 "ISBN 978-84-376 has 8 digits; it needs 10 or 13". Validators never print.
 """
 
+import re
 from datetime import date
 
+TITLE_MAX_LENGTH = 120
+PRICE_EXAMPLE = "12.50"
+DATE_EXAMPLE = "2026-11-02"
 
-def clean_text(text: str) -> str:
+PRICE_PATTERN = re.compile(r"-?[0-9]+(?:[.,][0-9]+)?")
+WHOLE_NUMBER_PATTERN = re.compile(r"-?[0-9]+")
+DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def clean_text(text: str, name: str = "Text") -> str:
     """Strip the text and collapse every run of inner spaces into one.
 
     Args:
         text: Raw text typed by the user.
+        name: What the text is for the error message
 
     Raises:
         ValueError: If nothing is left.
     """
-    raise NotImplementedError
+    clean = " ".join(text.split())
+    if not clean:
+        raise ValueError("f{name} is empty")
+    return clean
 
 
 def validate_title(text: str) -> str:
@@ -29,7 +42,10 @@ def validate_title(text: str) -> str:
     Raises:
         ValueError: If the title is empty or too long.
     """
-    raise NotImplementedError
+    title = clean_text(text, name="Title")
+    if len(title) > TITLE_MAX_LENGTH:
+        raise ValueError(f"Title has {len(title)} characters: Max is {TITLE_MAX_LENGTH}")
+    return title
 
 
 def validate_author(text: str) -> str:
@@ -41,7 +57,10 @@ def validate_author(text: str) -> str:
     Raises:
         ValueError: If the name is empty or contains digits.
     """
-    raise NotImplementedError
+    author = clean_text(text, name="Author")
+    if any(character.isdigit() for character in author):
+        raise ValueError(f'Author "{text}" contains digits: only letters allowed.')
+    return author.title()
 
 
 def validate_genre(text: str) -> str:
@@ -53,7 +72,7 @@ def validate_genre(text: str) -> str:
     Raises:
         ValueError: If the genre is empty.
     """
-    raise NotImplementedError
+    return clean_text(text, name="Genre").lower()
 
 
 def validate_isbn(text: str) -> str:
@@ -106,7 +125,13 @@ def validate_quantity(text: str, *, minimum: int = 0) -> int:
     Raises:
         ValueError: If the text is not a whole number or is below the minimum.
     """
-    raise NotImplementedError
+    clean = clean_text(text, name="Number")
+    if not WHOLE_NUMBER_PATTERN.fullmatch(clean):
+        raise ValueError(f"{clean} is not a whole number.")
+    quantity = int(clean)
+    if quantity < minimum:
+        raise ValueError(f"{clean} is too low: minimum is {minimum}.")
+    return quantity
 
 
 def validate_date(text: str) -> date:
@@ -118,7 +143,13 @@ def validate_date(text: str) -> date:
     Raises:
         ValueError: If the format is wrong or the date does not exist.
     """
-    raise NotImplementedError
+    clean = clean_text(text, name="Date")
+    if not DATE_PATTERN.fullmatch(clean):
+        raise ValueError(f"Date {clean} is not in the right format: sample {DATE_EXAMPLE}")
+    try:
+        return date.fromisoformat(clean)
+    except ValueError:
+        raise ValueError(f"Date {clean} does not exist: check and try again") from None
 
 
 def validate_condition(text: str) -> str:

@@ -3,6 +3,7 @@
 These examples show what the validators must do. Delete the pytestmark line once the
 validators are implemented, then keep adding tests, especially for bad inputs.
 """
+
 from datetime import date
 
 import pytest
@@ -20,18 +21,19 @@ from bookstore.validators import (
     validate_title,
 )
 
-pytestmark = pytest.mark.skip(reason="validators.py is not implemented yet")
 
-
+@pytest.mark.skip(reason="implemented in #14")
 def test_isbn_13_is_returned_without_hyphens():
     assert validate_isbn(" 978-84-376-0494-7 ") == "9788437604947"
 
 
+@pytest.mark.skip(reason="implemented in #14")
 def test_isbn_with_a_wrong_check_digit_is_rejected():
     with pytest.raises(ValueError):
         validate_isbn("978-84-376-0494-8")
 
 
+@pytest.mark.skip(reason="implemented in #14")
 def test_shelf_code_is_upper_cased():
     assert validate_shelf_code("fic-b04") == "FIC-B04"
 
@@ -49,6 +51,7 @@ def test_genre_is_normalised():
     assert validate_genre("  Science   Fiction ") == "science fiction"
 
 
+@pytest.mark.skip(reason="implemented in #14")
 def test_condition_accepts_friendly_spellings():
     assert validate_condition("Like New") == "like_new"
 

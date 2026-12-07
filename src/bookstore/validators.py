@@ -8,6 +8,8 @@ a clean value or raises ValueError with a message the user can act on, for examp
 import re
 from datetime import date
 
+from bookstore.models import Book
+
 TITLE_MAX_LENGTH = 120
 PRICE_EXAMPLE = "12.50"
 DATE_EXAMPLE = "2026-11-02"
@@ -17,19 +19,20 @@ WHOLE_NUMBER_PATTERN = re.compile(r"-?[0-9]+")
 DATE_PATTERN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
-def clean_text(text: str, name: str = "Text") -> str:
+def clean_text(text: str, name: str = "Text", hint: str = "type at least one character") -> str:
     """Strip the text and collapse every run of inner spaces into one.
 
     Args:
         text: Raw text typed by the user.
         name: What the text is for the error message
+        hint: What the user should type instead, for the error message.
 
     Raises:
         ValueError: If nothing is left.
     """
     clean = " ".join(text.split())
     if not clean:
-        raise ValueError("f{name} is empty")
+        raise ValueError(f"{name} is empty: {hint}.")
     return clean
 
 
@@ -42,7 +45,7 @@ def validate_title(text: str) -> str:
     Raises:
         ValueError: If the title is empty or too long.
     """
-    title = clean_text(text, name="Title")
+    title = clean_text(text, name="Title", hint=f"type 1 to {TITLE_MAX_LENGTH} characters")
     if len(title) > TITLE_MAX_LENGTH:
         raise ValueError(f"Title has {len(title)} characters: Max is {TITLE_MAX_LENGTH}")
     return title
@@ -112,7 +115,14 @@ def validate_price(text: str) -> float:
     Raises:
         ValueError: If the text is not a number or is 0 or less.
     """
-    raise NotImplementedError
+    expected = f"type an amount in euros greater than 0, for example {PRICE_EXAMPLE}"
+    clean = clean_text(text, name="Price")
+    if not PRICE_PATTERN.fullmatch(clean):
+        raise ValueError(f'Price "{clean}" is not a number: {expected}.')
+    price = round(float(clean.replace(",", ".")), Book.PRICE_DECIMALS)
+    if price <= 0:
+        raise ValueError(f"Price {clean} is not greater than 0: {expected}.")
+    return price
 
 
 def validate_quantity(text: str, *, minimum: int = 0) -> int:
@@ -127,10 +137,12 @@ def validate_quantity(text: str, *, minimum: int = 0) -> int:
     """
     clean = clean_text(text, name="Number")
     if not WHOLE_NUMBER_PATTERN.fullmatch(clean):
-        raise ValueError(f"{clean} is not a whole number.")
+        raise ValueError(
+            f'"{clean}" is not a whole number: type a whole number of at least {minimum}.'
+        )
     quantity = int(clean)
     if quantity < minimum:
-        raise ValueError(f"{clean} is too low: minimum is {minimum}.")
+        raise ValueError(f"{clean} is too low: type a whole number of at least {minimum}.")
     return quantity
 
 
@@ -143,9 +155,10 @@ def validate_date(text: str) -> date:
     Raises:
         ValueError: If the format is wrong or the date does not exist.
     """
-    clean = clean_text(text, name="Date")
+    expected = f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}"
+    clean = clean_text(text, name="Date", hint=f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}")
     if not DATE_PATTERN.fullmatch(clean):
-        raise ValueError(f"Date {clean} is not in the right format: sample {DATE_EXAMPLE}")
+        raise ValueError(f'Date "{clean}" is not in the right format: {expected}.')
     try:
         return date.fromisoformat(clean)
     except ValueError:

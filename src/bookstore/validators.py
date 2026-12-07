@@ -7,7 +7,8 @@ a clean value or raises ValueError with a message the user can act on, for examp
 
 import re
 from datetime import date
-from bookstore.models import Book, CollectorBook, UsedBook
+
+from bookstore.models import CollectorBook, UsedBook
 
 TITLE_MAX_LENGTH = 120
 PRICE_EXAMPLE = "12.50"
@@ -111,7 +112,7 @@ def isbn_check_digit(body: str) -> str:
         return str(-total % ISBN_13_MODULUS)
     raise ValueError(f'ISBN body {body} has {len(body)} digits: it needs 9 or 12.')
 
-    
+
 def validate_isbn(text: str) -> str:
     """Check an ISBN-10 or ISBN-13 and return it without hyphens or spaces.
 
@@ -135,7 +136,7 @@ def validate_isbn(text: str) -> str:
             f"ISBN {shown} has characters that are not allowed: use only digits,  "
             "and X only as the last character of a 10-digit ISBN."
         )
-    expected = isbn_check_digit(isbn[:1])
+    expected = isbn_check_digit(isbn[:-1])
     if isbn[-1] != expected:
         raise ValueError(
             f"ISBN {shown} has the wrong check digit: the last character showuld be "

@@ -7,13 +7,13 @@ validators are implemented, then keep adding tests, especially for bad inputs.
 import pytest
 
 from bookstore.validators import (
+    isbn_check_digit,
     validate_condition,
     validate_genre,
     validate_isbn,
     validate_price,
-    validate_shelf_code,
     validate_rarity,
-    isbn_check_digit,
+    validate_shelf_code,
 )
 
 pytestmark = pytest.mark.skip(reason="validators.py is not implemented yet")

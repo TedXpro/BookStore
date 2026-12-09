@@ -1,7 +1,4 @@
-"""Tests for data/sample.json (owner: Vinsensius): it must follow docs/record-format.md.
-
-The ISBN test is skipped until the validators are merged; delete its skip mark then.
-"""
+"""Tests for data/sample.json (owner: Vinsensius): it must follow docs/record-format.md."""
 
 import json
 import re
@@ -78,7 +75,6 @@ def test_sales_happen_after_the_books_arrive(sample, today):
             assert sale["unit_cost"] == record["cost_price"]  # the sample never changes costs
 
 
-@pytest.mark.skip(reason="validators.py is not implemented yet")
 def test_every_isbn_has_a_valid_check_digit(sample):
     for record in sample:
         if record["isbn"] is not None:

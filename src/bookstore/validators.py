@@ -8,7 +8,7 @@ a clean value or raises ValueError with a message the user can act on, for examp
 import re
 from datetime import date
 
-from bookstore.models import CollectorBook, UsedBook
+from bookstore.models import Book, UsedBook, CollectorBook
 
 TITLE_MAX_LENGTH = 120
 PRICE_EXAMPLE = "12.50"
@@ -28,19 +28,21 @@ ISBN_13_MODULUS = 10
 ISBN_13_WEIGHTS = (1, 3)
 ISBN_10_CHECK_CHARACTERS = "0123456789X"
 
-def clean_text(text: str, name: str = "Text") -> str:
+
+def clean_text(text: str, name: str = "Text", hint: str = "type at least one character") -> str:
     """Strip the text and collapse every run of inner spaces into one.
 
     Args:
         text: Raw text typed by the user.
         name: What the text is for the error message
+        hint: What the user should type instead, for the error message.
 
     Raises:
         ValueError: If nothing is left.
     """
     clean = " ".join(text.split())
     if not clean:
-        raise ValueError("f{name} is empty")
+        raise ValueError(f"{name} is empty: {hint}.")
     return clean
 
 
@@ -53,7 +55,7 @@ def validate_title(text: str) -> str:
     Raises:
         ValueError: If the title is empty or too long.
     """
-    title = clean_text(text, name="Title")
+    title = clean_text(text, name="Title", hint=f"type 1 to {TITLE_MAX_LENGTH} characters")
     if len(title) > TITLE_MAX_LENGTH:
         raise ValueError(f"Title has {len(title)} characters: Max is {TITLE_MAX_LENGTH}")
     return title
@@ -102,7 +104,7 @@ def isbn_check_digit(body: str) -> str:
     if len(body) == ISBN_10_LENGTH - 1:
         total = sum(
             weight * int(digit)
-            for weight, digit in zip(range(ISBN_10_LENGTH, 1 , -1), body, strict=True)
+            for weight, digit in zip(range(ISBN_10_LENGTH, 1, -1), body, strict=True)
         )
         return ISBN_10_CHECK_CHARACTERS[-total % ISBN_10_MODULUS]
     if len(body) == ISBN_13_LENGTH - 1:
@@ -110,7 +112,7 @@ def isbn_check_digit(body: str) -> str:
             ISBN_13_WEIGHTS[position % 2] * int(digit) for position, digit in enumerate(body)
         )
         return str(-total % ISBN_13_MODULUS)
-    raise ValueError(f'ISBN body {body} has {len(body)} digits: it needs 9 or 12.')
+    raise ValueError(f"ISBN body {body} has {len(body)} digits: it needs 9 or 12.")
 
 
 def validate_isbn(text: str) -> str:
@@ -127,7 +129,7 @@ def validate_isbn(text: str) -> str:
     shown = clean_text(text, name="ISBN")
     isbn = shown.replace("-", "").replace(" ", "").upper()
     if len(isbn) not in (ISBN_10_LENGTH, ISBN_13_LENGTH):
-        raise ValueError (
+        raise ValueError(
             f"ISBN {shown} has {len(isbn)} characters without hyphens: "
             f"it needs {ISBN_10_LENGTH} or {ISBN_13_LENGTH}."
         )
@@ -143,6 +145,7 @@ def validate_isbn(text: str) -> str:
             f"{expected}, so check it for a typo."
         )
     return isbn
+
 
 def validate_shelf_code(text: str) -> str:
     """Check a shelf code such as "FIC-B04" and return it in upper case.
@@ -173,7 +176,14 @@ def validate_price(text: str) -> float:
     Raises:
         ValueError: If the text is not a number or is 0 or less.
     """
-    raise NotImplementedError
+    expected = f"type an amount in euros greater than 0, for example {PRICE_EXAMPLE}"
+    clean = clean_text(text, name="Price")
+    if not PRICE_PATTERN.fullmatch(clean):
+        raise ValueError(f'Price "{clean}" is not a number: {expected}.')
+    price = round(float(clean.replace(",", ".")), Book.PRICE_DECIMALS)
+    if price <= 0:
+        raise ValueError(f"Price {clean} is not greater than 0: {expected}.")
+    return price
 
 
 def validate_quantity(text: str, *, minimum: int = 0) -> int:
@@ -188,10 +198,12 @@ def validate_quantity(text: str, *, minimum: int = 0) -> int:
     """
     clean = clean_text(text, name="Number")
     if not WHOLE_NUMBER_PATTERN.fullmatch(clean):
-        raise ValueError(f"{clean} is not a whole number.")
+        raise ValueError(
+            f'"{clean}" is not a whole number: type a whole number of at least {minimum}.'
+        )
     quantity = int(clean)
     if quantity < minimum:
-        raise ValueError(f"{clean} is too low: minimum is {minimum}.")
+        raise ValueError(f"{clean} is too low: type a whole number of at least {minimum}.")
     return quantity
 
 
@@ -204,9 +216,10 @@ def validate_date(text: str) -> date:
     Raises:
         ValueError: If the format is wrong or the date does not exist.
     """
-    clean = clean_text(text, name="Date")
+    expected = f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}"
+    clean = clean_text(text, name="Date", hint=f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}")
     if not DATE_PATTERN.fullmatch(clean):
-        raise ValueError(f"Date {clean} is not in the right format: sample {DATE_EXAMPLE}")
+        raise ValueError(f'Date "{clean}" is not in the right format: {expected}.')
     try:
         return date.fromisoformat(clean)
     except ValueError:
@@ -246,5 +259,5 @@ def validate_rarity(text: str) -> int:
     allowed = CollectorBook.RARITY_MULTIPLIERS
     if not WHOLE_NUMBER_PATTERN.fullmatch(clean) or int(clean) not in allowed:
         choices = ", ".join(str(rarity) for rarity in allowed)
-        raise ValueError(f'Rarity {clean} is not allowed: type one of {choices}')
+        raise ValueError(f"Rarity {clean} is not allowed: type one of {choices}")
     return int(clean)

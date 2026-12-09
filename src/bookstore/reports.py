@@ -3,15 +3,21 @@
 Owner: Vinsensius. A row is a flat dict such as {"kind": "used", "genre": "fiction",
 "copies": 12}. Every row of a report has the same keys, so main.py can print any report
 as a table and storage.export_csv() can write it with no extra code.
+
+Two summaries read those rows and are printed under the table: margin_statistics() for the
+valuation and units_sold_chart() for the ranking. They are not rows, so exports stay the same.
 """
 
 from datetime import date, timedelta
+from statistics import mean, median
 
 from bookstore.models import Book
 
 BESTSELLER = "bestseller"
 DEAD_STOCK = "dead stock"
 MONEY_DECIMALS = 2
+BAR = "█"
+BAR_WIDTH = 30
 
 
 def _totals_by_kind_and_genre(books: list[Book]) -> dict[str, dict[str, dict[str, float]]]:
@@ -164,3 +170,56 @@ def ranking(
         key=lambda pair: (-pair[0].quantity, pair[0].title),
     )
     return _ranked_rows(BESTSELLER, bestsellers) + _ranked_rows(DEAD_STOCK, dead_stock)
+
+
+def margin_statistics(valuation_rows: list[dict[str, object]]) -> dict[str, float] | None:
+    """Median and mean profit margin of the kinds and genres that have copies in stock.
+
+    A group with no copies is left out: its margin of 0.0 means "nothing in stock", not
+    "no profit", and it would pull both numbers down.
+
+    Args:
+        valuation_rows: The rows returned by valuation().
+
+    Returns:
+        {"median": ..., "mean": ...} in percent, rounded to 2 decimals, or None when no
+        group has copies in stock.
+    """
+    margins = [row["margin_percent"] for row in valuation_rows if row["copies"] > 0]
+    if not margins:
+        return None
+    return {
+        "median": round(median(margins), MONEY_DECIMALS),
+        "mean": round(mean(margins), MONEY_DECIMALS),
+    }
+
+
+def units_sold_chart(ranking_rows: list[dict[str, object]], *, width: int = BAR_WIDTH) -> str:
+    """Draw the bestsellers' copies sold as a text bar chart, one line per book.
+
+    The best seller gets a bar of `width` blocks and the others are scaled to it; a book
+    that sold anything always gets at least one block. Dead stock sold nothing, so it is
+    not drawn.
+
+    Args:
+        ranking_rows: The rows returned by ranking().
+        width: The length of the longest bar, in blocks.
+
+    Returns:
+        Lines such as "Dune     ██████████ 19", or "" when there are no bestsellers.
+
+    Raises:
+        ValueError: If width is less than 1.
+    """
+    if width < 1:
+        raise ValueError(f"width must be at least 1, got {width}")
+    bestsellers = [row for row in ranking_rows if row["group"] == BESTSELLER]
+    if not bestsellers:
+        return ""
+    most_sold = max(row["units_sold"] for row in bestsellers)
+    title_width = max(len(row["title"]) for row in bestsellers)
+    return "\n".join(
+        f"{row['title'].ljust(title_width)}  "
+        f"{BAR * max(1, round(row['units_sold'] / most_sold * width))} {row['units_sold']}"
+        for row in bestsellers
+    )

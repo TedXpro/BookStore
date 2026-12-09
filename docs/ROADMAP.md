@@ -1,6 +1,6 @@
 # Roadmap
 
-**Deadline: to be confirmed** by the professor. Each line below becomes one GitHub issue, assigned to its owner. Phases overlap: start the next one as soon as what you need from the previous one has merged.
+**Deadline: 15 December 2026.** This is the plan we started from. The issues and milestones on GitHub are the up-to-date list of who does what.
 
 ## Phase 0 · Setup (day 1)
 

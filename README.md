@@ -4,8 +4,6 @@
 
 Python I group project · IE University · Group 1
 
-> **Status: skeleton.** The structure and the command-line interface are in place; each command answers "not implemented yet" until its modules are written. The plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
-
 ## Team
 
 | Member | GitHub | Role | Owns |
@@ -40,10 +38,10 @@ copy data\sample.json data\records.json     # Windows
 |---|---|---|
 | `add` | `uv run bookstore add used "Cien años de soledad" --author "Gabriel García Márquez" --genre fiction --shelf FIC-B04 --cost 4 --price 20 --condition good` | adds a new, used or collector book |
 | `list` | `uv run bookstore list --kind used --genre fiction` | lists books, filtered by kind, genre or text |
-| `show` | `uv run bookstore show 2` | shows every detail of one book, its price and its alerts |
-| `update` | `uv run bookstore update 2 --price 22` | changes some fields of a book |
-| `delete` | `uv run bookstore delete 2` | deletes a book |
-| `sell` | `uv run bookstore sell 2 --qty 1` | records a sale and takes the copies out of stock |
+| `show` | `uv run bookstore show 27` | shows every detail of one book, its price and its alerts |
+| `update` | `uv run bookstore update 27 --price 18 --qty 3` | changes some fields of a book |
+| `delete` | `uv run bookstore delete 36` | deletes a book |
+| `sell` | `uv run bookstore sell 1 --qty 1` | records a sale and takes the copies out of stock |
 | `report` | `uv run bookstore report ranking --days 30` | runs `valuation` (ends with the median and mean margin), `alerts` or `ranking` (ends with a bar chart of copies sold) |
 | `export` | `uv run bookstore export valuation` | saves the books or a report as CSV in `exports/` |
 | `backup` | `uv run bookstore backup` | copies the data file to `data/backups/` with a timestamp |
@@ -122,9 +120,9 @@ uv run pytest
 
 ## Requirements map
 
-Where each minimum requirement of the brief lives. **Owners: when your PR merges, replace the planned location with the real one.**
+Where each minimum requirement of the brief lives.
 
-| # | Requirement | Where (planned) | Owner |
+| # | Requirement | Where | Owner |
 |---|---|---|---|
 | F1 | Create records, every input validated | `main.py` → `cmd_add()`, `record_from_args()`; `validators.py` | Yohannes, Ella |
 | F2 | List and search, with filters | `inventory.py` → `Inventory.search()` | Jack |
@@ -150,6 +148,8 @@ Where each minimum requirement of the brief lives. **Owners: when your PR merges
 |---|---|---|
 | Interactive mode next to the subcommands | `shell.py` → `Shell` (prompt, help, delete question, guided add), `questions.py` → `add_questions()`, `completion.py` → `completions()`; started by `main.py` → `main()` with no command | Yohannes |
 | Coloured output | `display.py` → `styled()`, `colour_enabled()` (off in files, pipes and with `NO_COLOR`) | Yohannes |
+| Statistics | `reports.py` → `margin_statistics()`: median and mean margin under the valuation report | Vinsensius |
+| ASCII charts | `reports.py` → `units_sold_chart()`: bars of copies sold under the ranking | Vinsensius |
 | Tests | `tests/`, one file per module, run by CI on every pull request | Everyone |
 
 ## AI use

@@ -9,7 +9,14 @@ from datetime import date, timedelta
 import pytest
 
 from bookstore.models import Book
-from bookstore.reports import action_alerts, ranking, valuation
+from bookstore.reports import (
+    BAR,
+    action_alerts,
+    margin_statistics,
+    ranking,
+    units_sold_chart,
+    valuation,
+)
 
 
 def make_books(records):
@@ -185,3 +192,89 @@ def test_ranking_of_an_empty_shop_is_empty(today):
 def test_ranking_rejects_a_period_or_top_below_one(today, days, top):
     with pytest.raises(ValueError, match="at least 1"):
         ranking([], today, days=days, top=top)
+
+
+# --- margin_statistics ------------------------------------------------------------------------
+
+
+def group(margin, copies=1):
+    """A valuation row with only the fields margin_statistics() reads."""
+    return {"copies": copies, "margin_percent": margin}
+
+
+def test_margin_statistics_gives_the_median_and_the_mean():
+    assert margin_statistics([group(10.0), group(20.0), group(60.0)]) == {
+        "median": 20.0,
+        "mean": 30.0,
+    }
+
+
+def test_margin_statistics_leaves_out_groups_with_no_copies():
+    rows = [group(10.0), group(20.0), group(60.0), group(0.0, copies=0)]
+    assert margin_statistics(rows) == {"median": 20.0, "mean": 30.0}
+
+
+def test_margin_statistics_rounds_to_two_decimals():
+    assert margin_statistics([group(10.0), group(10.0), group(10.01)])["mean"] == 10.0
+
+
+def test_margin_statistics_of_the_valuation_report(records):
+    # Margins of the shared records: Dune 44.97, Cien años 66.67, Ficciones 85.19.
+    stats = margin_statistics(valuation(make_books(records)))
+    assert stats == {"median": 66.67, "mean": pytest.approx(65.61)}
+
+
+@pytest.mark.parametrize("rows", [[], [group(0.0, copies=0)]])
+def test_margin_statistics_of_a_shop_with_nothing_in_stock_is_none(rows):
+    assert margin_statistics(rows) is None
+
+
+# --- units_sold_chart -------------------------------------------------------------------------
+
+
+def ranked(title, units, group_name="bestseller"):
+    """A ranking row with only the fields units_sold_chart() reads."""
+    return {"group": group_name, "title": title, "units_sold": units}
+
+
+def test_chart_draws_the_best_seller_at_full_width_and_scales_the_others():
+    chart = units_sold_chart([ranked("Dune", 10), ranked("Emma", 5)], width=10)
+    assert chart.splitlines() == [
+        f"Dune  {BAR * 10} 10",
+        f"Emma  {BAR * 5} 5",
+    ]
+
+
+def test_chart_aligns_the_bars_after_the_longest_title():
+    chart = units_sold_chart([ranked("Dune", 4), ranked("The Hobbit", 2)], width=4)
+    starts = [line.index(BAR) for line in chart.splitlines()]
+    assert starts == [len("The Hobbit") + 2] * 2
+
+
+def test_book_that_sold_little_still_gets_one_block():
+    chart = units_sold_chart([ranked("Dune", 100), ranked("Emma", 1)], width=10)
+    assert chart.splitlines()[1] == f"Emma  {BAR} 1"
+
+
+def test_chart_leaves_out_dead_stock():
+    rows = [ranked("Dune", 3), ranked("Emma", 0, group_name="dead stock")]
+    assert "Emma" not in units_sold_chart(rows)
+
+
+def test_chart_of_the_ranking_report(records, today):
+    # Only Dune sold in the last 90 days: 3 copies on 2026-11-20.
+    chart = units_sold_chart(ranking(make_books(records), today, days=90))
+    assert chart == f"Dune  {BAR * 30} 3"
+
+
+@pytest.mark.parametrize(
+    "rows", [[], [ranked("Emma", 0, group_name="dead stock")]], ids=["empty", "only dead stock"]
+)
+def test_chart_with_no_bestsellers_is_empty(rows):
+    assert units_sold_chart(rows) == ""
+
+
+@pytest.mark.parametrize("width", [0, -5])
+def test_chart_rejects_a_width_below_one(width):
+    with pytest.raises(ValueError, match="at least 1"):
+        units_sold_chart([ranked("Dune", 1)], width=width)

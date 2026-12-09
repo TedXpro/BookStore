@@ -255,6 +255,33 @@ def test_valuation_of_an_empty_shop(tmp_path, monkeypatch, capsys):
     assert capsys.readouterr().out.splitlines()[-1] == "Nothing to report."
 
 
+def test_valuation_ends_with_the_median_and_mean_margin(monkeypatch, capsys):
+    fake_layers(monkeypatch, "valuation", VALUATION_ROWS)
+    cli.main(["report", "valuation"])
+    last_line = capsys.readouterr().out.splitlines()[-1]
+    assert last_line == "Median margin 66.67% · mean margin 66.67%"
+
+
+def test_ranking_ends_with_a_chart_of_the_copies_sold(monkeypatch, capsys):
+    rows = [
+        {"group": "bestseller", "rank": 1, "id": 1, "title": "Dune", "units_sold": 4},
+        {"group": "bestseller", "rank": 2, "id": 2, "title": "Emma", "units_sold": 2},
+        {"group": "dead stock", "rank": 1, "id": 3, "title": "Ficciones", "units_sold": 0},
+    ]
+    fake_layers(monkeypatch, "ranking", rows)
+    cli.main(["report", "ranking"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-3:] == ["Copies sold", f"Dune  {'█' * 30} 4", f"Emma  {'█' * 15} 2"]
+
+
+def test_ranking_with_no_sales_draws_no_chart(monkeypatch, capsys):
+    fake_layers(monkeypatch, "ranking", [])
+    cli.main(["report", "ranking"])
+    output = capsys.readouterr().out
+    assert output.splitlines()[-1] == "Nothing to report."
+    assert "Copies sold" not in output
+
+
 # --- show, delete, export and backup --------------------------------------------------------
 
 

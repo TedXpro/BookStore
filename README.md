@@ -44,7 +44,7 @@ copy data\sample.json data\records.json     # Windows
 | `update` | `uv run bookstore update 2 --price 22` | changes some fields of a book |
 | `delete` | `uv run bookstore delete 2` | deletes a book |
 | `sell` | `uv run bookstore sell 2 --qty 1` | records a sale and takes the copies out of stock |
-| `report` | `uv run bookstore report ranking --days 30` | runs `valuation`, `alerts` or `ranking` |
+| `report` | `uv run bookstore report ranking --days 30` | runs `valuation` (ends with the median and mean margin), `alerts` or `ranking` (ends with a bar chart of copies sold) |
 | `export` | `uv run bookstore export valuation` | saves the books or a report as CSV in `exports/` |
 | `backup` | `uv run bookstore backup` | copies the data file to `data/backups/` with a timestamp |
 

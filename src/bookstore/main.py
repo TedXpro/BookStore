@@ -315,6 +315,10 @@ def cmd_report(args: argparse.Namespace) -> None:
     title, rows = run_report(args.name, storage.load_books(), days=days, top=top)
     print(display.styled(title, "bold"))
     print(display.format_table(rows))
+    if args.name == "valuation" and (margins := reports.margin_statistics(rows)):
+        print(f"\nMedian margin {margins['median']:.2f}% · mean margin {margins['mean']:.2f}%")
+    if args.name == "ranking" and (chart := reports.units_sold_chart(rows)):
+        print(f"\n{display.styled('Copies sold', 'bold')}\n{chart}")
 
 
 def cmd_export(args: argparse.Namespace) -> None:

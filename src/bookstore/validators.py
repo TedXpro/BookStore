@@ -8,7 +8,7 @@ a clean value or raises ValueError with a message the user can act on, for examp
 import re
 from datetime import date
 
-from bookstore.models import Book, UsedBook, CollectorBook
+from bookstore.models import Book, CollectorBook, UsedBook
 
 TITLE_MAX_LENGTH = 120
 PRICE_EXAMPLE = "12.50"

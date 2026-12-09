@@ -133,7 +133,7 @@ Ruff already enforces the hard limits on every function: at most 12 branches, 50
 
 - Every function with logic in `validators.py`, `models.py`, `inventory.py` and `reports.py` gets tests in the matching file in `tests/`, **in the same PR**.
 - Test the bad inputs too: empty text, letters where numbers go, negative numbers, unknown ids.
-- Each test file starts with example tests that are skipped until the module exists. When you implement the module, delete the `pytestmark = pytest.mark.skip(...)` line and make them pass.
+- Every test runs, none is skipped: `uv run pytest` must pass in full before you push.
 - Shared test records live in `tests/conftest.py`: use the `records` and `today` fixtures instead of building your own.
 
 ## 4. Reviews

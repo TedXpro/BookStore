@@ -2,7 +2,8 @@
 
 Owner: Ella. Each function takes the raw text from the command line and either returns
 a clean value or raises ValueError with a message the user can act on, for example
-"ISBN 978-84-376 has 8 digits; it needs 10 or 13". Validators never print.
+"ISBN 978-84-376 has 8 characters without hyphens: it needs 10 or 13." Validators
+never print.
 """
 
 import re
@@ -34,7 +35,7 @@ def clean_text(text: str, name: str = "Text", hint: str = "type at least one cha
 
     Args:
         text: Raw text typed by the user.
-        name: What the text is for the error message
+        name: What the text is, for the error message.
         hint: What the user should type instead, for the error message.
 
     Raises:
@@ -57,12 +58,16 @@ def validate_title(text: str) -> str:
     """
     title = clean_text(text, name="Title", hint=f"type 1 to {TITLE_MAX_LENGTH} characters")
     if len(title) > TITLE_MAX_LENGTH:
-        raise ValueError(f"Title has {len(title)} characters: Max is {TITLE_MAX_LENGTH}")
+        raise ValueError(f"Title has {len(title)} characters: type at most {TITLE_MAX_LENGTH}.")
     return title
 
 
 def validate_author(text: str) -> str:
-    """Return a clean author name in title case, for example "frank  herbert" -> "Frank Herbert".
+    """Return a clean author name, capitalised when it was typed all in one case.
+
+    "frank  herbert" and "FRANK HERBERT" become "Frank Herbert", but a name typed with its
+    own capitals, such as "Cormac McCarthy" or "Don DeLillo", is kept as typed: title()
+    would turn it into "Cormac Mccarthy".
 
     Args:
         text: Raw author name.
@@ -73,7 +78,9 @@ def validate_author(text: str) -> str:
     author = clean_text(text, name="Author")
     if any(character.isdigit() for character in author):
         raise ValueError(f'Author "{text}" contains digits: only letters allowed.')
-    return author.title()
+    if author.islower() or author.isupper():
+        return author.title()
+    return author
 
 
 def validate_genre(text: str) -> str:
@@ -135,13 +142,13 @@ def validate_isbn(text: str) -> str:
         )
     if not ISBN_PATTERN.fullmatch(isbn):
         raise ValueError(
-            f"ISBN {shown} has characters that are not allowed: use only digits,  "
+            f"ISBN {shown} has characters that are not allowed: use only digits, "
             "and X only as the last character of a 10-digit ISBN."
         )
     expected = isbn_check_digit(isbn[:-1])
     if isbn[-1] != expected:
         raise ValueError(
-            f"ISBN {shown} has the wrong check digit: the last character showuld be "
+            f"ISBN {shown} has the wrong check digit: the last character should be "
             f"{expected}, so check it for a typo."
         )
     return isbn
@@ -161,7 +168,7 @@ def validate_shelf_code(text: str) -> str:
     code = clean_text(text, name="Shelf code").upper()
     if not SHELF_CODE_PATTERN.fullmatch(code):
         raise ValueError(
-            f'Shelf code "{code} is not in the right format: type 3 letters, a hyphen, '
+            f'Shelf code "{code}" is not in the right format: type 3 letters, a hyphen, '
             f"a letter and 2 digits, for example {SHELF_CODE_EXAMPLE}."
         )
     return code
@@ -217,13 +224,13 @@ def validate_date(text: str) -> date:
         ValueError: If the format is wrong or the date does not exist.
     """
     expected = f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}"
-    clean = clean_text(text, name="Date", hint=f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}")
+    clean = clean_text(text, name="Date", hint=expected)
     if not DATE_PATTERN.fullmatch(clean):
         raise ValueError(f'Date "{clean}" is not in the right format: {expected}.')
     try:
         return date.fromisoformat(clean)
     except ValueError:
-        raise ValueError(f"Date {clean} does not exist: check and try again") from None
+        raise ValueError(f"Date {clean} does not exist: check the day and the month.") from None
 
 
 def validate_condition(text: str) -> str:
@@ -259,5 +266,5 @@ def validate_rarity(text: str) -> int:
     allowed = CollectorBook.RARITY_MULTIPLIERS
     if not WHOLE_NUMBER_PATTERN.fullmatch(clean) or int(clean) not in allowed:
         choices = ", ".join(str(rarity) for rarity in allowed)
-        raise ValueError(f"Rarity {clean} is not allowed: type one of {choices}")
+        raise ValueError(f"Rarity {clean} is not allowed: type one of {choices}.")
     return int(clean)

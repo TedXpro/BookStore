@@ -173,7 +173,7 @@ def record_from_args(args: argparse.Namespace) -> dict[str, object]:
         "sales": [],
     }
     if args.kind == "new":
-        record["publisher"] = validators.clean_text(args.publisher)
+        record["publisher"] = validators.clean_text(args.publisher, name="Publisher")
         record["reorder_at"] = validators.validate_quantity(args.reorder_at)
     elif args.kind == "used":
         record["condition"] = validators.validate_condition(args.condition)
@@ -199,7 +199,7 @@ def cmd_list(args: argparse.Namespace) -> None:
         books = inventory.search(
             kind=args.kind,
             genre=validators.validate_genre(args.genre) if args.genre else None,
-            text=validators.clean_text(args.search) if args.search else None,
+            text=validators.clean_text(args.search, name="Search text") if args.search else None,
         )
     else:
         books = inventory.books()
@@ -261,7 +261,7 @@ def changes_from_args(args: argparse.Namespace) -> dict[str, object]:
         "price": ("base_price", validators.validate_price),
         "qty": ("quantity", validators.validate_quantity),
         "isbn": ("isbn", validators.validate_isbn),
-        "publisher": ("publisher", validators.clean_text),
+        "publisher": ("publisher", lambda text: validators.clean_text(text, name="Publisher")),
         "reorder_at": ("reorder_at", validators.validate_quantity),
         "condition": ("condition", validators.validate_condition),
         "rarity": ("rarity", validators.validate_rarity),
@@ -403,9 +403,6 @@ def run_safely(args: argparse.Namespace) -> str | None:
     """
     try:
         run_command(args)
-    except NotImplementedError:
-        # Remove this branch once every command is implemented.
-        return f"bookstore {args.command}: not implemented yet."
     except (ValueError, KeyError, FileNotFoundError) as error:
         return f"Error: {_message(error)}"
     return None

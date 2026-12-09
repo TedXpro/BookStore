@@ -81,8 +81,6 @@ class Shell:
         if self.status is not None:
             try:
                 print(self.status())
-            except NotImplementedError:  # a module it needs is not written yet: no status
-                pass
             except DATA_ERRORS as error:
                 show_error(f"Error: {message(error)}")
         print('Type a command as you would after "bookstore", for example: list --kind used')
@@ -156,7 +154,7 @@ class Shell:
             return True
         try:
             book = self.describe(book_id)
-        except (*DATA_ERRORS, NotImplementedError):
+        except DATA_ERRORS:
             return True
         question = f"Delete {book}? This cannot be undone. [y/N] "
         return self.read_line(display.styled(question, "yellow")).strip().lower() in YES_WORDS
@@ -196,8 +194,6 @@ class Shell:
                 return as_text(question.check(answer))
             except ValueError as error:
                 show_error(f"  {error} Try again.")
-            except NotImplementedError:  # its validator is not written yet: keep the answer
-                return answer
 
 
 def start(

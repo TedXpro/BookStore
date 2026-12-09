@@ -2,7 +2,7 @@
 
 A test "types" into the shell with typing(), and a fake run function records every command
 it receives, so these tests need no data file. The guided add swaps the validators it uses
-for small checks, so it can be tested whatever state validators.py is in.
+for small checks, so the shell's own behaviour is tested on its own.
 """
 
 from datetime import date
@@ -201,14 +201,6 @@ def test_a_broken_data_file_is_reported_and_the_session_goes_on(capsys):
     assert "Error: data/records.json is corrupted" in capsys.readouterr().err
 
 
-def test_no_status_while_a_module_it_needs_is_not_written(capsys):
-    def not_written():
-        raise NotImplementedError
-
-    run_session(status=not_written)
-    assert capsys.readouterr().err == ""
-
-
 @pytest.mark.parametrize(
     ("answer", "deleted"), [("y", True), ("YES", True), ("n", False), ("", False)]
 )
@@ -299,15 +291,6 @@ def test_ctrl_c_cancels_the_guided_add(checked, capsys):
 def test_ctrl_d_cancels_the_guided_add_and_ends_the_session(checked):
     run = run_session("add", "used")
     assert run.commands == []
-
-
-def test_guided_add_keeps_answers_as_typed_while_a_validator_is_not_written(checked, monkeypatch):
-    def not_written(text):
-        raise NotImplementedError
-
-    monkeypatch.setattr(questions, "validate_price", not_written)
-    run = run_session("add", *USED_ANSWERS)
-    assert run.args[0].cost == "6"
 
 
 # --- questions.py ------------------------------------------------------------------------------

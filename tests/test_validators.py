@@ -1,7 +1,7 @@
 """Tests for validators.py (owner: Ella).
 
-These examples show what the validators must do. Delete the pytestmark line once the
-validators are implemented, then keep adding tests, especially for bad inputs.
+Grouped by kind of input: text, numbers, dates, ISBN, shelf codes, condition and rarity,
+with the bad inputs next to the good ones.
 """
 
 from datetime import date
@@ -59,7 +59,7 @@ def test_clean_text_strips_and_collapses_spaces():
 
 
 @pytest.mark.parametrize("text", ["", "   ", "\t\n"])
-def text_clean_text_rejects_empty_text(text):
+def test_clean_text_rejects_empty_text(text):
     with pytest.raises(ValueError, match="empty"):
         clean_text(text)
 
@@ -78,13 +78,22 @@ def test_empty_title_is_rejected_with_a_helpful_message(text):
         validate_title(text)
 
 
-def text_title_of_121_characters_is_rejected():
+def test_title_of_121_characters_is_rejected():
     with pytest.raises(ValueError, match="121 characters"):
         validate_title("a" * 121)
 
 
 def test_author_is_title_cased():
     assert validate_author("frank  herbert") == "Frank Herbert"
+
+
+@pytest.mark.parametrize("name", ["Cormac McCarthy", "Don DeLillo", "Ursula K. Le Guin"])
+def test_author_typed_with_its_own_capitals_is_kept(name):
+    assert validate_author(name) == name
+
+
+def test_author_in_capitals_is_title_cased():
+    assert validate_author("GABRIEL GARCÍA MÁRQUEZ") == "Gabriel García Márquez"
 
 
 def test_author_keeps_accents():
@@ -216,6 +225,11 @@ def test_empty_isbn_is_rejected(text):
         validate_isbn(text)
 
 
+def test_wrong_check_digit_message_gives_the_right_one():
+    with pytest.raises(ValueError, match="the last character should be 7"):
+        validate_isbn("978-84-376-0494-8")
+
+
 @pytest.mark.parametrize(
     ("body", "expected"), [("978843760494", "7"), ("030640615", "2"), ("080442957", "X")]
 )
@@ -244,6 +258,11 @@ def test_good_shelf_codes_are_accepted(text, expected):
 def test_bad_shelf_codes_are_rejected(text):
     with pytest.raises(ValueError):
         validate_shelf_code(text)
+
+
+def test_shelf_code_message_quotes_the_code():
+    with pytest.raises(ValueError, match='Shelf code "FIC-B4" is not in the right format'):
+        validate_shelf_code("fic-b4")
 
 
 def test_shelf_code_message_shows_an_example():

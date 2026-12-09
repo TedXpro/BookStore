@@ -1,7 +1,7 @@
 """Tests for main.py (owner: Yohannes).
 
-Tests marked @needs(...) call modules that teammates are still writing: remove the mark
-once the issues it names are merged.
+Tests that change data work on a temporary copy of the shop (tmp_path), and tests that only
+check what main.py does stand in for the other layers with monkeypatch.
 """
 
 import json
@@ -37,11 +37,6 @@ ADD_USED = [
     "--price", "20",
     "--condition", "good",
 ]  # fmt: skip
-
-
-def needs(*issues):
-    """Skip a test until the issues it depends on are merged."""
-    return pytest.mark.skip(reason=f"needs {', '.join(issues)} merged")
 
 
 def no_books():
@@ -483,3 +478,19 @@ def test_describe_book_for_the_delete_question(tmp_path, monkeypatch, records):
     assert cli.describe_book(2) == "#2 Cien años de soledad"
     with pytest.raises(KeyError):
         cli.describe_book(99)
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        ([*ADD_DUNE[:-4], "--publisher", "  ", "--reorder-at", "3"], "Error: Publisher is empty"),
+        (["list", "--search", "  "], "Error: Search text is empty"),
+        (["update", "1", "--publisher", "  "], "Error: Publisher is empty"),
+    ],
+)
+def test_an_empty_text_option_is_named_in_the_error(tmp_path, monkeypatch, records, argv, message):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(argv)
+    assert str(exit_info.value.code).startswith(message)

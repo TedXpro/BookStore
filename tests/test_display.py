@@ -1,10 +1,12 @@
 """Tests for display.py (owner: Yohannes)."""
 
+from collections import Counter
 from datetime import date
 
 import pytest
 
 from bookstore import display
+from bookstore.cleaning import CleaningReport
 from bookstore.models import Book
 
 
@@ -216,3 +218,34 @@ def test_no_colours_on_a_windows_console_that_cannot_show_them(monkeypatch):
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setattr(display, "_windows_console_ready", lambda: False)
     assert display.colour_enabled(FakeStream(is_terminal=True)) is False
+
+
+# --- The cleaning report of an import -------------------------------------------------------
+
+
+def test_cleaning_report_lists_every_row_it_did_not_add():
+    report = CleaningReport(
+        rows_read=5,
+        records=[{"title": "Dune"}, {"title": "Emma"}],
+        fixed_rows=1,
+        fixes=Counter({"author": 1, "isbn": 1}),
+        rejected=[(4, "Price is empty: type at least one character.")],
+        duplicates=[(3, "Dune is already on line 2"), (6, "Emma is already in the shop as #2")],
+        ignored_columns=["Notes"],
+    )
+    assert display.format_cleaning_report(report).splitlines() == [
+        "Read 5 rows: 2 to add, 1 rejected, 2 duplicates removed.",
+        "Fixed 1 of the rows to add: Author (1), ISBN (1).",
+        "Rejected:",
+        "  line 4: Price is empty: type at least one character.",
+        "Duplicates removed:",
+        "  line 3: Dune is already on line 2",
+        "  line 6: Emma is already in the shop as #2",
+        "Ignored columns: Notes.",
+    ]
+
+
+def test_cleaning_report_of_a_clean_file_is_one_line():
+    report = CleaningReport(rows_read=1, records=[{"title": "Dune"}])
+    expected = "Read 1 row: 1 to add, 0 rejected, 0 duplicates removed."
+    assert display.format_cleaning_report(report) == expected

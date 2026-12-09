@@ -98,7 +98,7 @@ class Shell:
         if text.lower() in QUIT_WORDS:
             return False
         try:
-            words = shlex.split(text)
+            words = split_words(text)
         except ValueError as error:  # an unclosed quote
             show_error(f"Error: {error}.")
             return True
@@ -139,7 +139,7 @@ class Shell:
         print(self.parser.format_help())
         print('In this shell, type a command without "bookstore" in front of it.')
         print('"add" on its own asks for each field, and "help <command>" shows its options.')
-        print('Ctrl-C cancels a line; "quit", "exit" or Ctrl-D leaves.')
+        print('"undo" takes back the last change. Ctrl-C cancels a line; "quit" leaves.')
 
     def confirm_delete(self, book_id: int) -> bool:
         """Ask before deleting a book, and return True to go ahead.
@@ -156,7 +156,7 @@ class Shell:
             book = self.describe(book_id)
         except DATA_ERRORS:
             return True
-        question = f"Delete {book}? This cannot be undone. [y/N] "
+        question = f"Delete {book}? [y/N] "
         return self.read_line(display.styled(question, "yellow")).strip().lower() in YES_WORDS
 
     def guided_add(self) -> None:
@@ -214,6 +214,26 @@ def start(
         describe: Returns "#<id> <title>" for a book id, to ask before deleting it.
     """
     Shell(parser, run, read_line, status=status, describe=describe).loop()
+
+
+def split_words(line: str) -> list[str]:
+    r"""Split a line into words the way a terminal does, but keep every backslash as typed.
+
+    shlex.split() reads a backslash as an escape character, which would turn the Windows
+    path data\shop.csv into datashop.csv, so the lexer here has none. Quotes still group
+    words: add new "Cien años de soledad" gives 3 words.
+
+    Args:
+        line: The line as typed.
+
+    Raises:
+        ValueError: If a quote is not closed.
+    """
+    lexer = shlex.shlex(line, posix=True)
+    lexer.whitespace_split = True  # split only on spaces, as shlex.split() does
+    lexer.commenters = ""  # "#" starts no comment: titles may contain it
+    lexer.escape = ""
+    return list(lexer)
 
 
 def message(error: Exception) -> str:

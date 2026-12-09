@@ -14,6 +14,7 @@ from collections import Counter
 from datetime import date
 from typing import TextIO
 
+from bookstore.cleaning import CleaningReport
 from bookstore.models import Book
 
 COLUMN_GAP = "  "
@@ -165,6 +166,43 @@ def format_table(rows: list[dict[str, object]]) -> str:
     lines.append("-" * (sum(widths) + len(COLUMN_GAP) * (len(widths) - 1)))
     lines.extend(_format_line(line, widths, right_aligned) for line in cells)
     return "\n".join(lines)
+
+
+def format_cleaning_report(report: CleaningReport) -> str:
+    """Return the cleaning report of an import: rows read, fixed, rejected and removed.
+
+    Rejected rows and duplicates are listed with their line in the CSV file and the reason,
+    so the owner can correct the spreadsheet and import it again.
+
+    Args:
+        report: What cleaning.clean_rows() did with each row of the file.
+    """
+    lines = [
+        f"Read {count(report.rows_read, 'row')}: {len(report.records)} to add, "
+        f"{len(report.rejected)} rejected, {count(len(report.duplicates), 'duplicate')} removed."
+    ]
+    if report.fixes:
+        fixes = ", ".join(
+            f"{label(name)} ({number})" for name, number in report.fixes.most_common()
+        )
+        lines.append(f"Fixed {report.fixed_rows} of the rows to add: {fixes}.")
+    lines += _listed("Rejected", report.rejected)
+    lines += _listed("Duplicates removed", report.duplicates)
+    if report.ignored_columns:
+        lines.append(f"Ignored columns: {', '.join(report.ignored_columns)}.")
+    return "\n".join(lines)
+
+
+def _listed(title: str, items: list[tuple[int, str]]) -> list[str]:
+    """Return a title, then one indented line per item with its line in the file.
+
+    Args:
+        title: What the items are, such as "Rejected".
+        items: (line in the file, reason) pairs; none gives no lines at all.
+    """
+    if not items:
+        return []
+    return [f"{title}:", *(f"  line {line}: {reason}" for line, reason in items)]
 
 
 def _format_line(texts: list[str], widths: list[int], right_aligned: list[bool]) -> str:

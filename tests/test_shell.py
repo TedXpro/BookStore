@@ -12,7 +12,10 @@ import pytest
 from bookstore import completion, questions, shell
 from bookstore import main as cli
 
-ALL_COMMANDS = ["add", "list", "show", "update", "delete", "sell", "report", "export", "backup"]
+ALL_COMMANDS = [
+    "add", "list", "show", "update", "delete", "sell", "undo",
+    "import", "report", "export", "backup",
+]  # fmt: skip
 
 # The answers to the guided add of a used book, in the order they are asked. The three empty
 # ones take the default copies and arrival date, and skip the ISBN.
@@ -202,12 +205,30 @@ def test_a_broken_data_file_is_reported_and_the_session_goes_on(capsys):
 
 
 @pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        (r"import data\shop.csv --dry-run", ["import", r"data\shop.csv", "--dry-run"]),
+        ('add new "Cien años de soledad"', ["add", "new", "Cien años de soledad"]),
+        ("list --search C#", ["list", "--search", "C#"]),
+    ],
+)
+def test_lines_are_split_like_a_terminal_but_keep_windows_paths(line, words):
+    assert shell.split_words(line) == words
+
+
+def test_a_windows_path_reaches_the_command_as_typed():
+    run = run_session(r"import C:\Users\shop\books.csv")
+    assert run.commands == ["import"]
+    assert str(run.args[0].file) == r"C:\Users\shop\books.csv"
+
+
+@pytest.mark.parametrize(
     ("answer", "deleted"), [("y", True), ("YES", True), ("n", False), ("", False)]
 )
 def test_delete_asks_first(answer, deleted, capsys):
     run = run_session("delete 36", answer, describe=lambda book_id: f"#{book_id} Dune")
     assert run.commands == (["delete"] if deleted else [])
-    assert "Delete #36 Dune? This cannot be undone. [y/N]" in run.prompts[1]
+    assert "Delete #36 Dune? [y/N]" in run.prompts[1]
     if not deleted:
         assert "Nothing deleted." in capsys.readouterr().out
 

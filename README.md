@@ -42,9 +42,39 @@ copy data\sample.json data\records.json     # Windows
 | `update` | `uv run bookstore update 27 --price 18 --qty 3` | changes some fields of a book |
 | `delete` | `uv run bookstore delete 36` | deletes a book |
 | `sell` | `uv run bookstore sell 1 --qty 1` | records a sale and takes the copies out of stock |
+| `undo` | `uv run bookstore undo` | undoes the last change: an add, update, delete, sale or import |
+| `import` | `uv run bookstore import data/messy_shop.csv --dry-run` | adds the books of a CSV file, cleaned, and prints a cleaning report |
 | `report` | `uv run bookstore report ranking --days 30` | runs `valuation` (ends with the median and mean margin), `alerts` or `ranking` (ends with a bar chart of copies sold) |
 | `export` | `uv run bookstore export valuation` | saves the books or a report as CSV in `exports/` |
 | `backup` | `uv run bookstore backup` | copies the data file to `data/backups/` with a timestamp |
+
+### Importing a spreadsheet
+
+`import` reads a CSV file saved from Excel, LibreOffice or Google Sheets, with commas or semicolons between the cells. Its first line names the columns: `kind`, `title`, `author`, `genre`, `shelf`, `cost` and `price` are needed, and `isbn`, `qty`, `acquired`, `publisher`, `reorder_at`, `condition`, `rarity` and `signed` are read when they are there. The names spreadsheets often use work too, such as `Type`, `Shelf Code`, `Quantity` or `Cost (€)`.
+
+Each row goes through the same checks as `add`, after tidying what spreadsheets get wrong: extra spaces, `€` signs, decimal commas, dates written `DD/MM/YYYY`, and kinds such as `Second-hand` or `Rare`. A row that is still wrong is rejected with the reason, and a book already in the shop, or repeated in the file, is removed as a duplicate. Try it on `data/messy_shop.csv`, after copying the sample data:
+
+```text
+$ uv run bookstore import data/messy_shop.csv
+Cleaning report for data/messy_shop.csv
+Read 14 rows: 7 to add, 5 rejected, 2 duplicates removed.
+Fixed 6 of the rows to add: Kind (4), Acquired on (3), Author (2), ISBN (2), Cost price (2), ...
+Rejected:
+  line 9: Publisher is empty: type at least one character.
+  line 10: Price "gratis" is not a number: type an amount in euros greater than 0, for example 12.50.
+  ...
+Duplicates removed:
+  line 7: Dune is already in the shop as #1
+  line 8: Los detectives salvajes is already on line 2
+Ignored columns: Notes.
+Imported 7 books from data/messy_shop.csv: #37 to #43. Type undo to take them out again.
+```
+
+`--dry-run` prints the same report and saves nothing, so the spreadsheet can be fixed first.
+
+### Undo
+
+Before every change, the tool keeps the books as they were in `data/undo.json`. `undo` puts them back and says what it undid, for example `Undid "Deleted #36: The Hitchhiker's Guide to the Galaxy": the shop has 36 books.` A whole import is one change, so one `undo` takes every imported book out again. Only the last change can be undone, once.
 
 ### Interactive mode
 
@@ -62,7 +92,7 @@ Kind of book (new, used, collector): used
 Title: Rayuela
 ...
 bookstore> delete 37
-Delete #37 Rayuela? This cannot be undone. [y/N] n
+Delete #37 Rayuela? [y/N] n
 Nothing deleted.
 bookstore> quit
 Goodbye!
@@ -70,8 +100,9 @@ Goodbye!
 
 - `help` lists the commands and `help <command>` shows one command's options.
 - `add` on its own asks for each field, checks each answer at once and asks again after a bad one; Ctrl-C cancels it.
-- `delete` asks for confirmation first.
+- `delete` asks for confirmation first, and `undo` brings back a book deleted by mistake.
 - Typos get a suggestion (`lst` → "maybe you meant 'list'?") and no mistake ends the session.
+- File paths work as typed, with `/` or `\`: `import data\messy_shop.csv` works on Windows too.
 - Ctrl-C cancels the line being typed; `quit`, `exit` or Ctrl-D leaves.
 - Colours show in terminals that support them; set `NO_COLOR=1` to turn them off. On macOS and Linux, Tab completes command names and ↑/↓ go through earlier lines; on Windows, PowerShell and Windows Terminal keep the ↑/↓ history.
 
@@ -90,6 +121,8 @@ BookStore/
 ├── data/
 │   ├── records.json          # the shop's data (created by the tool, not committed)
 │   ├── sample.json           # ≥ 30 synthetic books, ready to try
+│   ├── messy_shop.csv        # a messy spreadsheet export, to try the import
+│   ├── undo.json             # the books before the last change (not committed)
 │   └── backups/              # timestamped copies (not committed)
 ├── exports/                  # CSV files produced by the tool (not committed)
 ├── scripts/
@@ -99,7 +132,8 @@ BookStore/
 │   ├── models.py             # Book, NewBook, UsedBook, CollectorBook
 │   ├── inventory.py          # Inventory: books by id, add/update/remove/sell/search
 │   ├── validators.py         # input rules, regex, cleaning
-│   ├── storage.py            # JSON load/save, CSV export, backups
+│   ├── cleaning.py           # raw text to records: the add command and every CSV row
+│   ├── storage.py            # JSON load/save, CSV export and import, backups, undo
 │   ├── reports.py            # valuation, alerts, bestsellers vs. dead stock
 │   ├── display.py            # book lists, report tables, the shell's status line, colours
 │   ├── shell.py              # the interactive bookstore> prompt
@@ -124,7 +158,7 @@ Where each minimum requirement of the brief lives.
 
 | # | Requirement | Where | Owner |
 |---|---|---|---|
-| F1 | Create records, every input validated | `main.py` → `cmd_add()`, `record_from_args()`; `validators.py` | Yohannes, Ella |
+| F1 | Create records, every input validated | `main.py` → `cmd_add()`, `record_from_args()`; `cleaning.py` → `record_from_text()`; `validators.py` | Yohannes, Ella |
 | F2 | List and search, with filters | `inventory.py` → `Inventory.search()` | Jack |
 | F3 | Update and delete | `inventory.py` → `Inventory.update()`, `Inventory.remove()` | Jack |
 | F4 | At least two reports | `reports.py` → `valuation()`, `action_alerts()`, `ranking()` | Vinsensius |
@@ -134,10 +168,10 @@ Where each minimum requirement of the brief lives.
 | I | uv project, `src/` layout, `.gitignore`, README, commits from everyone, type hints and docstrings | `pyproject.toml`, Git history, ruff `ANN` and `D` rules | Yohannes |
 | II | Never crashes on bad input, specific exceptions | `validators.py`; `main.py` → `main()` turns `ValueError`, `KeyError` and `FileNotFoundError` into one `Error:` line | Ella, Yohannes |
 | III | A dict lookup, a set, a nested structure | `Inventory` (books by id), `Inventory.genres()`, `Book.sales`, `valuation()` | Jack, Vinsensius |
-| IV | A comprehension, `sorted(key=lambda)`, `zip()` or `enumerate()` | `reports.py` → `ranking()` | Vinsensius |
-| V | JSON loaded and saved after every change, missing or corrupted file, `csv.DictWriter` | `storage.py` | Jack |
+| IV | A comprehension, `sorted(key=lambda)`, `zip()` or `enumerate()` | `reports.py` → `ranking()`; `enumerate()` in `cleaning.clean_rows()` | Vinsensius, Yohannes |
+| V | JSON loaded and saved after every change, missing or corrupted file, `csv.DictWriter` | `storage.py`; `csv.DictReader` in `storage.read_csv()` | Jack, Yohannes |
 | VI | Regex validation, string normalisation | `validators.py` → `validate_isbn()`, `validate_shelf_code()`, `clean_text()`, `isbn_check_digit()` | Ella |
-| VII | `argparse` with ≥ 5 subcommands and help, `pathlib`, backup command | `main.py` → `build_parser()` (9 subcommands, with `suggest_on_error`), `run_command()`, `cmd_backup()`; `storage.py` | Yohannes |
+| VII | `argparse` with ≥ 5 subcommands and help, `pathlib`, backup command | `main.py` → `build_parser()` (11 subcommands, with `suggest_on_error`), `run_command()`, `cmd_backup()`; `storage.py` | Yohannes |
 | VIII | ≥ 2 classes with `__init__`, methods, `__str__`/`__repr__`, `to_dict()`/`from_dict()` | `models.py` → `Book`, `NewBook`, `UsedBook`, `CollectorBook`: `__init__()` (with value checks), `Book.__str__()`, `Book.__repr__()`, `to_dict()`, `Book.from_dict()`; methods such as `Book.record_sale()`, `Book.units_sold()`, `Book.last_sold_on()` | Alejandro |
 | IX | Base class and subclasses, `super()`, an override called polymorphically, `@classmethod`, `@staticmethod` | `models.py` → base `Book` with subclasses `NewBook`, `UsedBook`, `CollectorBook`; `super().__init__()` and `super().to_dict()` in each subclass; `selling_price()` and `alerts()` overridden in each subclass and called polymorphically by `Book.stock_value()`, `Book.__str__()` and `display.format_book_details()`; `@classmethod` `Book.from_dict()`; `@staticmethod` `Book.margin_percent()` | Alejandro |
 | X | Separate modules, `main.py` only coordinates | `src/bookstore/`: `main.py` calls the other layers, `display.py` turns their results into text, `shell.py` runs the same commands interactively | Everyone |
@@ -146,6 +180,8 @@ Where each minimum requirement of the brief lives.
 
 | Extra | Where | Owner |
 |---|---|---|
+| Messy CSV import with a cleaning report | `cleaning.py` → `clean_rows()` (rows read, fixed, rejected, duplicates removed), `tidy_cells()`, `column_name()`; `storage.py` → `read_csv()`; `display.py` → `format_cleaning_report()`; `main.py` → `cmd_import()`; try it with `data/messy_shop.csv` | Yohannes |
+| Undo of the last change | `storage.py` → `save_books()` keeps the books as they were in `data/undo.json`, `undo()` puts them back; `main.py` → `cmd_undo()` | Yohannes |
 | Interactive mode next to the subcommands | `shell.py` → `Shell` (prompt, help, delete question, guided add), `questions.py` → `add_questions()`, `completion.py` → `completions()`; started by `main.py` → `main()` with no command | Yohannes |
 | Coloured output | `display.py` → `styled()`, `colour_enabled()` (off in files, pipes and with `NO_COLOR`) | Yohannes |
 | Statistics | `reports.py` → `margin_statistics()`: median and mean margin under the valuation report | Vinsensius |
@@ -159,4 +195,4 @@ Every AI tool we used, and what for, as the brief requires.
 | Tool | What we used it for |
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
-| Claude Code | Helped Yohannes write `main.py`, `display.py`, the interactive shell (`shell.py`, `questions.py`, `completion.py`) and their tests (#28) |
+| Claude Code | Helped Yohannes write `main.py`, `display.py`, the interactive shell (`shell.py`, `questions.py`, `completion.py`), the CSV import (`cleaning.py`, `storage.read_csv()`), undo, and their tests (#28) |

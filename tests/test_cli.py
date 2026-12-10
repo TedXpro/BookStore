@@ -12,7 +12,10 @@ import pytest
 
 from bookstore import main as cli
 
-COMMANDS = ["add", "list", "show", "update", "delete", "sell", "report", "export", "backup"]
+COMMANDS = [
+    "add", "list", "show", "update", "delete", "sell", "undo",
+    "import", "report", "export", "backup",
+]  # fmt: skip
 
 ADD_DUNE = [
     "add", "new", "Dune",
@@ -403,7 +406,9 @@ def fake_inventory(monkeypatch):
     inventory = FakeInventory()
     monkeypatch.setattr(cli, "Inventory", lambda books: inventory)
     monkeypatch.setattr(cli.storage, "load_books", no_books)
-    monkeypatch.setattr(cli.storage, "save_books", lambda books: inventory.calls.append("save"))
+    monkeypatch.setattr(
+        cli.storage, "save_books", lambda books, change: inventory.calls.append("save")
+    )
     monkeypatch.setattr(cli.validators, "validate_price", float)
     monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
     monkeypatch.setattr(cli.validators, "validate_date", date.fromisoformat)
@@ -494,3 +499,99 @@ def test_an_empty_text_option_is_named_in_the_error(tmp_path, monkeypatch, recor
     with pytest.raises(SystemExit) as exit_info:
         cli.main(argv)
     assert str(exit_info.value.code).startswith(message)
+
+
+# --- import and undo --------------------------------------------------------------------------
+
+SHOP_CSV = """Type,Title,Author,Genre,ISBN,Shelf,Cost,Price,Qty,Publisher,Condition
+new,Dune,frank herbert,Science Fiction,978-0-441-17271-9,SCI-A02,10.40,18.90,2,Ace,
+used,Emma,jane austen,fiction,,FIC-B02,3,12,1,,good
+used,Persuasion,Jane Austen,fiction,,FIC-B02,3,free,1,,good
+"""
+MESSY_SAMPLE = Path(__file__).parent.parent / "data" / "messy_shop.csv"
+SAMPLE_DATA = Path(__file__).parent.parent / "data" / "sample.json"
+
+
+def open_shop(folder, monkeypatch, records):
+    """Work in folder, with the conftest records as the shop and shop.csv ready to import."""
+    monkeypatch.chdir(folder)
+    write_records(folder, records)
+    (folder / "shop.csv").write_text(SHOP_CSV, encoding="utf-8")
+
+
+def test_import_adds_the_clean_rows_and_prints_the_report(tmp_path, monkeypatch, capsys, records):
+    open_shop(tmp_path, monkeypatch, records)
+    cli.main(["import", "shop.csv"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:2] == [
+        "Cleaning report for shop.csv",
+        "Read 3 rows: 1 to add, 1 rejected, 1 duplicate removed.",
+    ]
+    assert "  line 2: Dune is already in the shop as #1" in lines
+    assert lines[-1] == "Imported 1 book from shop.csv: #4. Type undo to take them out again."
+    cli.main(["show", "4"])
+    assert "Jane Austen" in capsys.readouterr().out
+
+
+def test_import_dry_run_saves_nothing(tmp_path, monkeypatch, capsys, records):
+    open_shop(tmp_path, monkeypatch, records)
+    before = (tmp_path / "data" / "records.json").read_text(encoding="utf-8")
+    cli.main(["import", "shop.csv", "--dry-run"])
+    assert capsys.readouterr().out.splitlines()[-1] == "Nothing saved: this was a --dry-run."
+    assert (tmp_path / "data" / "records.json").read_text(encoding="utf-8") == before
+
+
+def test_importing_the_same_file_twice_adds_nothing_the_second_time(
+    tmp_path, monkeypatch, capsys, records
+):
+    open_shop(tmp_path, monkeypatch, records)
+    cli.main(["import", "shop.csv"])
+    cli.main(["import", "shop.csv"])
+    output = capsys.readouterr().out
+    assert "  line 3: Emma is already in the shop as #4" in output
+    assert output.splitlines()[-1] == "Nothing to add."
+
+
+def test_import_of_a_missing_file_stops_with_one_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["import", "missing.csv"])
+    assert exit_info.value.code == "Error: No CSV file at missing.csv"
+
+
+def test_the_messy_sample_imports_into_the_sample_shop(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, json.loads(SAMPLE_DATA.read_text(encoding="utf-8")))
+    cli.main(["import", str(MESSY_SAMPLE)])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[1] == "Read 14 rows: 7 to add, 5 rejected, 2 duplicates removed."
+    assert lines[-1].startswith("Imported 7 books from ")
+
+
+def test_one_undo_takes_out_every_imported_book(tmp_path, monkeypatch, capsys, records):
+    open_shop(tmp_path, monkeypatch, records)
+    cli.main(["import", "shop.csv"])
+    cli.main(["undo"])
+    last_line = capsys.readouterr().out.splitlines()[-1]
+    assert last_line == 'Undid "Imported 1 book from shop.csv": the shop has 3 books.'
+
+
+def test_undo_brings_back_a_deleted_book(tmp_path, monkeypatch, capsys, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["delete", "2"])
+    cli.main(["undo"])
+    cli.main(["show", "2"])
+    output = capsys.readouterr().out
+    assert 'Undid "Deleted #2: Cien años de soledad": the shop has 3 books.' in output
+    assert "Gabriel García Márquez" in output
+
+
+def test_a_second_undo_stops_with_one_error(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["sell", "1"])
+    cli.main(["undo"])
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["undo"])
+    assert str(exit_info.value.code).startswith("Error: Nothing to undo")

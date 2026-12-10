@@ -1,21 +1,21 @@
 """Command-line interface: parse the command, call the right layer, print the result.
 
 Owner: Yohannes. With shell.py, this is the only module that prints, and it never
-computes anything itself: input checks live in validators.py, pricing and alert rules in
-models.py, stock operations in inventory.py, files in storage.py, numbers in reports.py and
-the layout of what it prints in display.py. Run with no command, it opens the interactive
-shell of shell.py instead.
+computes anything itself: input checks live in validators.py and cleaning.py, pricing and
+alert rules in models.py, stock operations in inventory.py, files in storage.py, numbers in
+reports.py and the layout of what it prints in display.py. Run with no command, it opens
+the interactive shell of shell.py instead.
 """
 
 import argparse
 import sys
 from datetime import date
+from pathlib import Path
 
-from bookstore import display, reports, shell, storage, validators
+from bookstore import cleaning, display, reports, shell, storage, validators
 from bookstore.inventory import Inventory
 from bookstore.models import Book
 
-KINDS = ("new", "used", "collector")
 REPORTS = ("valuation", "alerts", "ranking")
 EXPORTS = ("books", *REPORTS)
 DEFAULT_DAYS = 90
@@ -40,6 +40,8 @@ def build_parser() -> argparse.ArgumentParser:
     _declare_update(commands.add_parser("update", help="change the fields of a book"))
     _declare_book_id(commands.add_parser("delete", help="delete a book"))
     _declare_sell(commands.add_parser("sell", help="record a sale and take copies out of stock"))
+    commands.add_parser("undo", help="undo the last change: add, update, delete, sell or import")
+    _declare_import(commands.add_parser("import", help="add the books of a CSV file, cleaned"))
     _declare_report(
         commands.add_parser("report", help="run one of the three reports", suggest_on_error=True)
     )
@@ -88,7 +90,7 @@ def _declare_add(parser: argparse.ArgumentParser) -> None:
 
 def _declare_list(parser: argparse.ArgumentParser) -> None:
     """Add the optional filters of the list command."""
-    parser.add_argument("--kind", choices=KINDS, help="only this kind of book")
+    parser.add_argument("--kind", choices=cleaning.KINDS, help="only this kind of book")
     parser.add_argument("--genre", help="only this genre")
     parser.add_argument("--search", help="text to find in the title or the author")
 
@@ -127,6 +129,14 @@ def _declare_sell(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--date", help="sale date as YYYY-MM-DD (default: today)")
 
 
+def _declare_import(parser: argparse.ArgumentParser) -> None:
+    """Add the file to import and the option to only check it."""
+    parser.add_argument("file", type=Path, help="CSV file whose first line names the columns")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="print the cleaning report but save nothing"
+    )
+
+
 def _declare_report(parser: argparse.ArgumentParser) -> None:
     """Add the report name and the options of the ranking."""
     parser.add_argument("name", choices=REPORTS, help="which report to run")
@@ -149,7 +159,8 @@ def record_from_args(args: argparse.Namespace) -> dict[str, object]:
     """Validate the arguments of the add command and return a new record.
 
     The record follows docs/record-format.md, so Book.from_dict() can turn it into the
-    right subclass. Its id stays None until Inventory.add() gives it one.
+    right subclass. cleaning.record_from_text() does the checks, so a book typed here and a
+    row of an imported CSV file go through the same validators.
 
     Args:
         args: The parsed arguments of `add new`, `add used` or `add collector`.
@@ -157,30 +168,9 @@ def record_from_args(args: argparse.Namespace) -> dict[str, object]:
     Raises:
         ValueError: If any value is invalid; the message comes from validators.py.
     """
-    acquired_on = validators.validate_date(args.acquired) if args.acquired else date.today()
-    record: dict[str, object] = {
-        "id": None,
-        "kind": args.kind,
-        "title": validators.validate_title(args.title),
-        "author": validators.validate_author(args.author),
-        "genre": validators.validate_genre(args.genre),
-        "isbn": validators.validate_isbn(args.isbn) if args.isbn else None,
-        "shelf_code": validators.validate_shelf_code(args.shelf),
-        "cost_price": validators.validate_price(args.cost),
-        "base_price": validators.validate_price(args.price),
-        "quantity": validators.validate_quantity(args.qty),
-        "acquired_on": acquired_on.isoformat(),
-        "sales": [],
-    }
-    if args.kind == "new":
-        record["publisher"] = validators.clean_text(args.publisher, name="Publisher")
-        record["reorder_at"] = validators.validate_quantity(args.reorder_at)
-    elif args.kind == "used":
-        record["condition"] = validators.validate_condition(args.condition)
-    else:
-        record["rarity"] = validators.validate_rarity(args.rarity)
-        record["signed"] = args.signed
-    return record
+    text = {name: getattr(args, name, None) for name in cleaning.FIELDS}
+    text["signed"] = "yes" if getattr(args, "signed", False) else "no"
+    return cleaning.record_from_text(text, date.today())
 
 
 def cmd_add(args: argparse.Namespace) -> None:
@@ -188,8 +178,9 @@ def cmd_add(args: argparse.Namespace) -> None:
     record = record_from_args(args)
     inventory = Inventory(storage.load_books())
     book_id = inventory.add(Book.from_dict(record))
-    storage.save_books(inventory.books())
-    print(display.styled(f"Added #{book_id}: {record['title']}", "green"))
+    done = f"Added #{book_id}: {record['title']}"
+    storage.save_books(inventory.books(), change=done)
+    print(display.styled(done, "green"))
 
 
 def cmd_list(args: argparse.Namespace) -> None:
@@ -283,9 +274,10 @@ def cmd_update(args: argparse.Namespace) -> None:
     changes = changes_from_args(args)
     inventory = Inventory(storage.load_books())
     book = inventory.update(args.book_id, changes)
-    storage.save_books(inventory.books())
     fields = ", ".join(display.label(field) for field in changes)
-    print(display.styled(f"Updated #{args.book_id}: {fields}", "green"))
+    done = f"Updated #{args.book_id}: {fields}"
+    storage.save_books(inventory.books(), change=done)
+    print(display.styled(done, "green"))
     print(book)
 
 
@@ -293,8 +285,9 @@ def cmd_delete(args: argparse.Namespace) -> None:
     """Delete a book, save, and print what was deleted."""
     inventory = Inventory(storage.load_books())
     book = inventory.remove(args.book_id)
-    storage.save_books(inventory.books())
-    print(display.styled(f"Deleted #{args.book_id}: {book.title}", "green"))
+    done = f"Deleted #{args.book_id}: {book.title}"
+    storage.save_books(inventory.books(), change=done)
+    print(display.styled(done, "green"))
 
 
 def cmd_sell(args: argparse.Namespace) -> None:
@@ -303,9 +296,41 @@ def cmd_sell(args: argparse.Namespace) -> None:
     sold_on = validators.validate_date(args.date) if args.date else date.today()
     inventory = Inventory(storage.load_books())
     total = inventory.sell(args.book_id, quantity, sold_on)
-    storage.save_books(inventory.books())
-    title = inventory.get(args.book_id).title
-    print(display.styled(f"Sold {quantity} x #{args.book_id} {title} for €{total:.2f}", "green"))
+    done = f"Sold {quantity} x #{args.book_id} {inventory.get(args.book_id).title}"
+    storage.save_books(inventory.books(), change=done)
+    print(display.styled(f"{done} for €{total:.2f}", "green"))
+
+
+def cmd_undo(args: argparse.Namespace) -> None:
+    """Put the books back as they were before the last change, and say what was undone."""
+    change = storage.undo()
+    books = display.count(len(storage.load_books()), "book")
+    print(display.styled(f'Undid "{change}": the shop has {books}.', "green"))
+
+
+def cmd_import(args: argparse.Namespace) -> None:
+    """Clean every row of a CSV file, print the cleaning report, then add the good rows.
+
+    Nothing is saved with --dry-run, so the owner can fix the spreadsheet first. The import
+    is saved as one change, so a single undo takes every imported book out again.
+    """
+    rows = storage.read_csv(args.file)
+    inventory = Inventory(storage.load_books())
+    existing = [book.to_dict() for book in inventory.books()]
+    report = cleaning.clean_rows(rows, existing, date.today())
+    print(display.styled(f"Cleaning report for {args.file}", "bold"))
+    print(display.format_cleaning_report(report))
+    if args.dry_run:
+        print(display.styled("Nothing saved: this was a --dry-run.", "dim"))
+        return
+    if not report.records:
+        print(display.styled("Nothing to add.", "dim"))
+        return
+    ids = [inventory.add(Book.from_dict(record)) for record in report.records]
+    done = f"Imported {display.count(len(ids), 'book')} from {args.file}"
+    storage.save_books(inventory.books(), change=done)
+    numbers = f"#{ids[0]}" if len(ids) == 1 else f"#{ids[0]} to #{ids[-1]}"
+    print(display.styled(f"{done}: {numbers}. Type undo to take them out again.", "green"))
 
 
 def cmd_report(args: argparse.Namespace) -> None:
@@ -358,6 +383,10 @@ def run_command(args: argparse.Namespace) -> None:
         cmd_delete(args)
     elif args.command == "sell":
         cmd_sell(args)
+    elif args.command == "undo":
+        cmd_undo(args)
+    elif args.command == "import":
+        cmd_import(args)
     elif args.command == "report":
         cmd_report(args)
     elif args.command == "export":

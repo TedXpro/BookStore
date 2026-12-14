@@ -48,6 +48,8 @@ copy data\sample.json data\records.json     # Windows
 | `export` | `uv run bookstore export valuation` | saves the books or a report as CSV in `exports/` |
 | `backup` | `uv run bookstore backup` | copies the data file to `data/backups/` with a timestamp |
 
+Every option and variation of each command, the rules for each value, and everything the interactive shell adds are in the [command reference](docs/COMMANDS.md).
+
 ### Importing a spreadsheet
 
 `import` reads a CSV file saved from Excel, LibreOffice or Google Sheets, with commas, semicolons or tabs between the cells; Excel's `sep=;` first line and its "Unicode text" format work too. Its first line names the columns: `kind`, `title`, `author`, `genre`, `shelf`, `cost` and `price` are needed, and `isbn`, `qty`, `acquired`, `publisher`, `reorder_at`, `condition`, `rarity` and `signed` are read when they are there. The names spreadsheets often use work too, such as `Type`, `Shelf Code`, `Quantity` or `Cost (€)`.
@@ -127,6 +129,7 @@ BookStore/
 ├── CONTRIBUTING.md           # how we work: workflow, code rules, reviews, AI use
 ├── .github/                  # CI, pull request and issue templates
 ├── docs/
+│   ├── COMMANDS.md           # every command, option and shell key, with examples
 │   ├── record-format.md      # the JSON shape of every kind of book
 │   └── ROADMAP.md            # phases and who does what
 ├── data/

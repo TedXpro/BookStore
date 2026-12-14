@@ -9,7 +9,7 @@ Python I group project · IE University · Group 1
 | Member | GitHub | Role | Owns |
 |---|---|---|---|
 | Alejandro | | Models lead | `models.py`, [record format](docs/record-format.md) |
-| Ella | | Quality and pitch lead | `validators.py`, bad-input testing, slides |
+| Ella | [ella-garcia](https://github.com/ella-garcia) | Quality and pitch lead | `validators.py`, bad-input testing, slides |
 | Jack | [jacksangster03](https://github.com/jacksangster03) | Data lead | `storage.py`, `inventory.py` |
 | Vinsensius | VinsensiusF | Reports lead | `reports.py`, sample data |
 | Yohannes | TedXpro | Tech lead | `main.py`, CI, repository, integration |

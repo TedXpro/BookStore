@@ -11,6 +11,7 @@ dist/
 # Data the tool creates: never commit it
 data/records.json
 data/undo.json
+data/*.tmp
 data/backups/
 exports/*
 !exports/.gitkeep

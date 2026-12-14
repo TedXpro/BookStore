@@ -50,7 +50,7 @@ copy data\sample.json data\records.json     # Windows
 
 ### Importing a spreadsheet
 
-`import` reads a CSV file saved from Excel, LibreOffice or Google Sheets, with commas or semicolons between the cells. Its first line names the columns: `kind`, `title`, `author`, `genre`, `shelf`, `cost` and `price` are needed, and `isbn`, `qty`, `acquired`, `publisher`, `reorder_at`, `condition`, `rarity` and `signed` are read when they are there. The names spreadsheets often use work too, such as `Type`, `Shelf Code`, `Quantity` or `Cost (€)`.
+`import` reads a CSV file saved from Excel, LibreOffice or Google Sheets, with commas, semicolons or tabs between the cells; Excel's `sep=;` first line and its "Unicode text" format work too. Its first line names the columns: `kind`, `title`, `author`, `genre`, `shelf`, `cost` and `price` are needed, and `isbn`, `qty`, `acquired`, `publisher`, `reorder_at`, `condition`, `rarity` and `signed` are read when they are there. The names spreadsheets often use work too, such as `Type`, `Shelf Code`, `Quantity` or `Cost (€)`.
 
 Each row goes through the same checks as `add`, after tidying what spreadsheets get wrong: extra spaces, `€` signs, decimal commas, dates written `DD/MM/YYYY`, and kinds such as `Second-hand` or `Rare`. A row that is still wrong is rejected with the reason, and a book already in the shop, or repeated in the file, is removed as a duplicate. Try it on `data/messy_shop.csv`, after copying the sample data:
 
@@ -75,6 +75,17 @@ Imported 7 books from data/messy_shop.csv: #37 to #43. Type undo to take them ou
 ### Undo
 
 Before every change, the tool keeps the books as they were in `data/undo.json`. `undo` puts them back and says what it undid, for example `Undid "Deleted #36: The Hitchhiker's Guide to the Galaxy": the shop has 36 books.` A whole import is one change, so one `undo` takes every imported book out again. Only the last change can be undone, once.
+
+### What it survives
+
+We tried hard to break it: thousands of generated commands with every bad value in every option, broken data and CSV files, and a shop of 20,000 books. Each problem gives one `Error:` line, and the data file is never left broken:
+
+- **Bad input:** wrong types, empty text, negative or absurd numbers (prices are capped at €1,000,000 and quantities at 100,000), dates that don't exist or are in the future, unknown ids.
+- **The data file:** missing (an empty shop), not JSON, or edited by hand with a wrong value, a broken sale or two books with the same id. The error says what is wrong, and `undo` or a backup brings the books back.
+- **Saving:** the books go to a temporary file first, which then replaces the data file in one step, so Ctrl-C or a crash in the middle of a save can't leave it half-written.
+- **Files the tool can't use:** read-only, locked by another program, or a folder where a file should be.
+- **CSV files:** a quote that is never closed is reported with its line, and an exported title such as `=HYPERLINK(...)` gets a `'` in front, so Excel never runs it as a formula.
+- **Windows:** in Git Bash, and when the output goes to a file or a pipe, the tool still reads and writes UTF-8, so the charts, accents and any alphabet show and save correctly.
 
 ### Interactive mode
 
@@ -166,7 +177,7 @@ Where each minimum requirement of the brief lives.
 | F6 | Timestamped backup | `storage.py` → `backup()` | Jack |
 | F7 | Data survives a restart | `storage.py` → `load_books()`, `save_books()` | Jack |
 | I | uv project, `src/` layout, `.gitignore`, README, commits from everyone, type hints and docstrings | `pyproject.toml`, Git history, ruff `ANN` and `D` rules | Yohannes |
-| II | Never crashes on bad input, specific exceptions | `validators.py`; `main.py` → `main()` turns `ValueError`, `KeyError` and `FileNotFoundError` into one `Error:` line | Ella, Yohannes |
+| II | Never crashes on bad input, specific exceptions | `validators.py`; `main.py` → `run_safely()` turns `ValueError`, `KeyError` and `OSError` into one `Error:` line; `storage.py` → `load_books()` reports missing, corrupted and half-broken data files | Ella, Yohannes |
 | III | A dict lookup, a set, a nested structure | `Inventory` (books by id), `Inventory.genres()`, `Book.sales`, `valuation()` | Jack, Vinsensius |
 | IV | A comprehension, `sorted(key=lambda)`, `zip()` or `enumerate()` | `reports.py` → `ranking()`; `enumerate()` in `cleaning.clean_rows()` | Vinsensius, Yohannes |
 | V | JSON loaded and saved after every change, missing or corrupted file, `csv.DictWriter` | `storage.py`; `csv.DictReader` in `storage.read_csv()` | Jack, Yohannes |
@@ -195,4 +206,4 @@ Every AI tool we used, and what for, as the brief requires.
 | Tool | What we used it for |
 |---|---|
 | Claude Code | Generated the initial project skeleton: folder structure, function stubs and docstrings, CI, templates and these docs |
-| Claude Code | Helped Yohannes write `main.py`, `display.py`, the interactive shell (`shell.py`, `questions.py`, `completion.py`), the CSV import (`cleaning.py`, `storage.read_csv()`), undo, and their tests (#28) |
+| Claude Code | Helped Yohannes write `main.py`, `display.py`, the interactive shell (`shell.py`, `questions.py`, `completion.py`), the CSV import (`cleaning.py`, `storage.read_csv()`), undo, the fixes from our stress test, and their tests (#28) |

@@ -12,6 +12,9 @@ from datetime import date
 from bookstore.models import Book, CollectorBook, UsedBook
 
 TITLE_MAX_LENGTH = 120
+# Upper limits, so that a typo such as 99999999999999999999 is caught instead of saved.
+MAX_PRICE = 1_000_000
+MAX_QUANTITY = 100_000
 PRICE_EXAMPLE = "12.50"
 DATE_EXAMPLE = "2026-11-02"
 SHELF_CODE_EXAMPLE = "FIC-B04"
@@ -175,13 +178,13 @@ def validate_shelf_code(text: str) -> str:
 
 
 def validate_price(text: str) -> float:
-    """Return a price in euros, greater than 0, rounded to 2 decimals.
+    """Return a price in euros, greater than 0 and at most MAX_PRICE, rounded to 2 decimals.
 
     Args:
         text: Raw price, for example "12.5".
 
     Raises:
-        ValueError: If the text is not a number or is 0 or less.
+        ValueError: If the text is not a number, is 0 or less, or is above MAX_PRICE.
     """
     expected = f"type an amount in euros greater than 0, for example {PRICE_EXAMPLE}"
     clean = clean_text(text, name="Price")
@@ -190,18 +193,21 @@ def validate_price(text: str) -> float:
     price = round(float(clean.replace(",", ".")), Book.PRICE_DECIMALS)
     if price <= 0:
         raise ValueError(f"Price {clean} is not greater than 0: {expected}.")
+    if price > MAX_PRICE:
+        raise ValueError(f"Price {clean} is too high: type at most {MAX_PRICE} euros.")
     return price
 
 
-def validate_quantity(text: str, *, minimum: int = 0) -> int:
-    """Return a whole number of copies, at least `minimum`.
+def validate_quantity(text: str, *, minimum: int = 0, maximum: int = MAX_QUANTITY) -> int:
+    """Return a whole number, such as a number of copies, from `minimum` to `maximum`.
 
     Args:
         text: Raw quantity.
         minimum: The smallest value allowed, for example 1 for a sale.
+        maximum: The largest value allowed, for example 3650 days for a report.
 
     Raises:
-        ValueError: If the text is not a whole number or is below the minimum.
+        ValueError: If the text is not a whole number or is outside the limits.
     """
     clean = clean_text(text, name="Number")
     if not WHOLE_NUMBER_PATTERN.fullmatch(clean):
@@ -211,26 +217,32 @@ def validate_quantity(text: str, *, minimum: int = 0) -> int:
     quantity = int(clean)
     if quantity < minimum:
         raise ValueError(f"{clean} is too low: type a whole number of at least {minimum}.")
+    if quantity > maximum:
+        raise ValueError(f"{clean} is too high: type a whole number of at most {maximum}.")
     return quantity
 
 
-def validate_date(text: str) -> date:
+def validate_date(text: str, *, latest: date | None = None) -> date:
     """Return the date written as YYYY-MM-DD.
 
     Args:
         text: Raw date, for example "2026-11-02".
+        latest: The last date allowed, such as today for a sale; None allows any date.
 
     Raises:
-        ValueError: If the format is wrong or the date does not exist.
+        ValueError: If the format is wrong, the date does not exist or it is after latest.
     """
     expected = f"type it as YYYY-MM-DD, for example {DATE_EXAMPLE}"
     clean = clean_text(text, name="Date", hint=expected)
     if not DATE_PATTERN.fullmatch(clean):
         raise ValueError(f'Date "{clean}" is not in the right format: {expected}.')
     try:
-        return date.fromisoformat(clean)
+        day = date.fromisoformat(clean)
     except ValueError:
         raise ValueError(f"Date {clean} does not exist: check the day and the month.") from None
+    if latest is not None and day > latest:
+        raise ValueError(f"Date {clean} is in the future: type {latest.isoformat()} or earlier.")
+    return day
 
 
 def validate_condition(text: str) -> str:

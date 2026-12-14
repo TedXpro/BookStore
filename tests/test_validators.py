@@ -8,6 +8,7 @@ from datetime import date
 
 import pytest
 
+from bookstore import validators
 from bookstore.validators import (
     clean_text,
     isbn_check_digit,
@@ -306,3 +307,29 @@ def test_bad_rarities_are_rejected(text):
 def test_rarity_message_lists_the_allowed_values():
     with pytest.raises(ValueError, match="1, 2, 3, 4, 5"):
         validate_rarity("9")
+
+
+# --- Upper limits and dates in the future (found by the stress test) --------------------------
+
+
+def test_a_price_above_the_maximum_is_rejected():
+    assert validators.validate_price(str(validators.MAX_PRICE)) == validators.MAX_PRICE
+    with pytest.raises(ValueError, match="is too high"):
+        validators.validate_price("99999999999999999999999")
+
+
+def test_a_quantity_above_the_maximum_is_rejected():
+    assert validators.validate_quantity(str(validators.MAX_QUANTITY)) == validators.MAX_QUANTITY
+    with pytest.raises(ValueError, match="at most 100000"):
+        validators.validate_quantity("99999999999999999999")
+
+
+def test_a_quantity_can_have_its_own_maximum():
+    with pytest.raises(ValueError, match="3651 is too high: type a whole number of at most 3650"):
+        validators.validate_quantity("3651", maximum=3650)
+
+
+def test_a_date_after_the_latest_allowed_is_rejected():
+    assert validators.validate_date("2026-12-01", latest=date(2026, 12, 1)) == date(2026, 12, 1)
+    with pytest.raises(ValueError, match="Date 2026-12-02 is in the future: type 2026-12-01"):
+        validators.validate_date("2026-12-02", latest=date(2026, 12, 1))

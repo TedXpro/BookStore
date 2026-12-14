@@ -245,3 +245,107 @@ def test_read_csv_of_a_file_that_is_not_text(tmp_path):
     file.write_bytes(b"\x81\x8d\x8f\x90\x9d")  # bytes that neither UTF-8 nor Windows-1252 has
     with pytest.raises(ValueError, match="not a text file"):
         storage.read_csv(file)
+
+
+@pytest.mark.parametrize(
+    ("text", "encoding"),
+    [
+        ("Title\tAuthor\nRayuela\tJulio Cortázar\n", "utf-8"),  # tab separated
+        ("sep=;\nTitle;Author\nRayuela;Julio Cortázar\n", "utf-8"),  # Excel's first line
+        ("Title\tAuthor\r\nRayuela\tJulio Cortázar\r\n", "utf-16"),  # Excel's "Unicode text"
+    ],
+)
+def test_read_csv_reads_other_spreadsheet_formats(tmp_path, text, encoding):
+    file = write_csv(tmp_path, text, encoding)
+    assert storage.read_csv(file) == [{"Title": "Rayuela", "Author": "Julio Cortázar"}]
+
+
+def test_read_csv_with_a_quote_never_closed_names_the_problem(tmp_path):
+    text = 'Title,Author\n"Rayuela,Julio Cortázar\n' + "Emma,Jane Austen\n" * 20_000
+    with pytest.raises(ValueError, match="is not valid CSV near line .*quote that is never closed"):
+        storage.read_csv(write_csv(tmp_path, text))
+
+
+# --- Half-broken data files (found by the stress test) ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"id": "one"}, "every id must be a whole number"),
+        ({"id": 1}, "more than one book has the id 1"),
+        ({"sales": [{"date": "soon"}]}, "book 2 in the list: A sale needs"),
+        ({"quantity": "two"}, "book 2 in the list: quantity must be a whole number"),
+    ],
+)
+def test_a_half_broken_data_file_is_reported_and_left_as_it_is(
+    tmp_path, monkeypatch, records, change, reason
+):
+    file = tmp_path / "records.json"
+    monkeypatch.setattr(storage, "DATA_FILE", file)
+    original = json.dumps([records[0], records[1] | change])
+    file.write_text(original, encoding="utf-8")
+    with pytest.raises(ValueError, match=reason):
+        storage.load_books()
+    assert file.read_text(encoding="utf-8") == original
+
+
+def test_a_data_file_nested_too_deeply_is_reported_not_crashed(tmp_path, monkeypatch):
+    file = tmp_path / "records.json"
+    monkeypatch.setattr(storage, "DATA_FILE", file)
+    file.write_text("[" * 100_000 + "]" * 100_000, encoding="utf-8")
+    with pytest.raises(ValueError, match="Corrupted data"):
+        storage.load_books()
+
+
+def test_a_data_file_saved_with_a_byte_order_mark_loads(tmp_path, monkeypatch, records):
+    file = tmp_path / "records.json"
+    monkeypatch.setattr(storage, "DATA_FILE", file)
+    file.write_text("﻿" + json.dumps(records), encoding="utf-8")
+    assert len(storage.load_books()) == len(records)
+
+
+def test_a_broken_undo_copy_never_replaces_the_data_file(tmp_path, monkeypatch, records):
+    file = tmp_path / "records.json"
+    monkeypatch.setattr(storage, "DATA_FILE", file)
+    file.write_text(json.dumps(records), encoding="utf-8")
+    storage.UNDO_FILE.write_text(json.dumps({"change": "x", "records": "oops"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="nothing was undone"):
+        storage.undo()
+    assert json.loads(file.read_text(encoding="utf-8")) == records
+    assert storage.UNDO_FILE.exists()
+
+
+def test_a_save_stopped_halfway_leaves_the_old_file_whole(tmp_path, monkeypatch, records):
+    file = tmp_path / "records.json"
+    monkeypatch.setattr(storage, "DATA_FILE", file)
+    original = json.dumps(records)
+    file.write_text(original, encoding="utf-8")
+
+    real_write_text = storage.Path.write_text
+
+    def write_half_then_stop(path, text, **options):
+        if path.name != "records.json.tmp":  # the undo copy is written whole
+            return real_write_text(path, text, **options)
+        real_write_text(path, text[: len(text) // 2], **options)
+        raise KeyboardInterrupt  # Ctrl-C in the middle of writing the books
+
+    monkeypatch.setattr(storage.Path, "write_text", write_half_then_stop)
+    with pytest.raises(KeyboardInterrupt):
+        storage.save_books([], change="Deleted every book")
+    assert file.read_text(encoding="utf-8") == original
+
+
+def test_a_save_leaves_no_temporary_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DATA_FILE", tmp_path / "records.json")
+    storage.save_books([], change="Deleted every book")
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["records.json", "undo.json"]
+
+
+def test_export_never_writes_a_formula_a_spreadsheet_would_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "EXPORT_DIR", tmp_path)
+    rows = [{"title": '=HYPERLINK("http://x")', "author": "@me", "margin": -12.5}]
+    file = storage.export_csv(rows, "books")
+    with file.open(encoding="utf-8", newline="") as f:
+        [row] = list(csv.DictReader(f))
+    assert row == {"title": '\'=HYPERLINK("http://x")', "author": "'@me", "margin": "-12.5"}

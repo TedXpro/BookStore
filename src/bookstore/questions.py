@@ -86,7 +86,12 @@ def add_questions(kind: str, today: date) -> list[Question]:
         Question("--cost", "What the shop paid per copy, in euros", validate_price),
         Question("--price", "Base price per copy, in euros", validate_price),
         Question("--qty", "Copies in stock", validate_quantity, "1"),
-        Question("--acquired", "Arrival date, YYYY-MM-DD", validate_date, str(today)),
+        Question(
+            "--acquired",
+            "Arrival date, YYYY-MM-DD",
+            lambda text: validate_date(text, latest=today),
+            str(today),
+        ),
     ]
     optional_isbn = Question("--isbn", "ISBN", validate_isbn, "")
     extra = {

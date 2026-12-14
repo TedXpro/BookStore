@@ -109,28 +109,32 @@ def record_from_text(text: dict[str, str | None], today: date) -> dict[str, obje
     """Check the raw text of one book and return its record, ready for Book.from_dict().
 
     The add command and the import both use it, so a book typed on the command line and a
-    row of a CSV file go through exactly the same validators. A missing or empty optional
-    value gets its default: 1 copy, a reorder level of 2, today as the arrival date, no ISBN.
+    row of a CSV file go through exactly the same validators. A missing optional value
+    gets its default: 1 copy, a reorder level of 2, today as the arrival date, no ISBN. A
+    value given as "" is checked like any other, so `--qty ""` is an error, not 1 copy.
     The record's id stays None until Inventory.add() gives it one.
 
     Args:
         text: The raw text of each field, named as the add command's options ("shelf",
             "cost"...); optional fields may be missing or None.
-        today: The arrival date when none is given.
+        today: The arrival date when none is given, and the latest one allowed.
 
     Raises:
         ValueError: If any value is invalid; the message comes from validators.py.
     """
-    raw = {name: text.get(name) or DEFAULTS.get(name, "") for name in FIELDS}
+    given = {name: value for name, value in text.items() if value is not None}
+    raw = {name: given.get(name, DEFAULTS.get(name, "")) for name in FIELDS}
     kind = validate_kind(raw["kind"])
-    acquired_on = validators.validate_date(raw["acquired"]) if raw["acquired"] else today
+    acquired_on = (
+        validators.validate_date(raw["acquired"], latest=today) if "acquired" in given else today
+    )
     record: dict[str, object] = {
         "id": None,
         "kind": kind,
         "title": validators.validate_title(raw["title"]),
         "author": validators.validate_author(raw["author"]),
         "genre": validators.validate_genre(raw["genre"]),
-        "isbn": validators.validate_isbn(raw["isbn"]) if raw["isbn"] or kind == "new" else None,
+        "isbn": validators.validate_isbn(raw["isbn"]) if "isbn" in given or kind == "new" else None,
         "shelf_code": validators.validate_shelf_code(raw["shelf"]),
         "cost_price": validators.validate_price(raw["cost"]),
         "base_price": validators.validate_price(raw["price"]),
@@ -206,13 +210,14 @@ def rename_columns(row: dict[str, str]) -> dict[str, str]:
 def tidy_cells(cells: dict[str, str]) -> dict[str, str]:
     """Undo what spreadsheets do to values, before the validators check them.
 
-    Every cell is stripped, prices lose their € sign or "EUR", and dates written day first
-    ("6/9/2026", "06.09.2026") become YYYY-MM-DD. Everything else is left to validators.py.
+    Every cell is stripped, and empty cells are left out so that they get their default.
+    Prices lose their € sign or "EUR", and dates written day first ("6/9/2026",
+    "06.09.2026") become YYYY-MM-DD. Everything else is left to validators.py.
 
     Args:
         cells: The cells of one row, from rename_columns().
     """
-    tidy = {name: value.strip() for name, value in cells.items()}
+    tidy = {name: value.strip() for name, value in cells.items() if value.strip()}
     for name in ("cost", "price"):
         if name in tidy:
             tidy[name] = CURRENCY.sub("", tidy[name]).strip()

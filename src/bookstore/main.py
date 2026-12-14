@@ -8,6 +8,7 @@ the interactive shell of shell.py instead.
 """
 
 import argparse
+import io
 import sys
 from datetime import date
 from pathlib import Path
@@ -20,6 +21,7 @@ REPORTS = ("valuation", "alerts", "ranking")
 EXPORTS = ("books", *REPORTS)
 DEFAULT_DAYS = 90
 DEFAULT_TOP = 5
+MAX_DAYS = 3650  # ten years of sales are enough for a ranking
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -185,15 +187,15 @@ def cmd_add(args: argparse.Namespace) -> None:
 
 def cmd_list(args: argparse.Namespace) -> None:
     """List every book, or only those matching --kind, --genre and --search when given."""
+    genre = validators.validate_genre(args.genre) if args.genre is not None else None
+    text = None
+    if args.search is not None:
+        text = validators.clean_text(args.search, name="Search text")
     inventory = Inventory(storage.load_books())
-    if args.kind or args.genre or args.search:
-        books = inventory.search(
-            kind=args.kind,
-            genre=validators.validate_genre(args.genre) if args.genre else None,
-            text=validators.clean_text(args.search, name="Search text") if args.search else None,
-        )
-    else:
+    if args.kind is None and genre is None and text is None:
         books = inventory.books()
+    else:
+        books = inventory.search(kind=args.kind, genre=genre, text=text)
     print(display.format_books(books))
 
 
@@ -293,7 +295,8 @@ def cmd_delete(args: argparse.Namespace) -> None:
 def cmd_sell(args: argparse.Namespace) -> None:
     """Record a sale, take the copies out of stock, save, and print the total."""
     quantity = validators.validate_quantity(args.qty, minimum=1)
-    sold_on = validators.validate_date(args.date) if args.date else date.today()
+    today = date.today()
+    sold_on = validators.validate_date(args.date, latest=today) if args.date is not None else today
     inventory = Inventory(storage.load_books())
     total = inventory.sell(args.book_id, quantity, sold_on)
     done = f"Sold {quantity} x #{args.book_id} {inventory.get(args.book_id).title}"
@@ -335,7 +338,7 @@ def cmd_import(args: argparse.Namespace) -> None:
 
 def cmd_report(args: argparse.Namespace) -> None:
     """Run the chosen report on every book and print its title, then its rows as a table."""
-    days = validators.validate_quantity(args.days, minimum=1)
+    days = validators.validate_quantity(args.days, minimum=1, maximum=MAX_DAYS)
     top = validators.validate_quantity(args.top, minimum=1)
     title, rows = run_report(args.name, storage.load_books(), days=days, top=top)
     print(display.styled(title, "bold"))
@@ -397,11 +400,6 @@ def run_command(args: argparse.Namespace) -> None:
         raise ValueError(f"Unknown command: {args.command}")
 
 
-def _message(error: Exception) -> str:
-    """Return the text of an exception, without the quotes that KeyError adds."""
-    return str(error.args[0]) if error.args else type(error).__name__
-
-
 def shop_status() -> str:
     """Return the shop in one line, for the welcome of the interactive shell."""
     books = storage.load_books()
@@ -425,16 +423,30 @@ def run_safely(args: argparse.Namespace) -> str | None:
     """Run one parsed command and return the error message if it failed, or None.
 
     Every expected error becomes a one-line message, so neither the single command
-    nor the interactive shell ever shows a traceback.
+    nor the interactive shell ever shows a traceback. OSError covers file problems, such as
+    a data file that another program has locked.
 
     Args:
         args: The parsed command line.
     """
     try:
         run_command(args)
-    except (ValueError, KeyError, FileNotFoundError) as error:
-        return f"Error: {_message(error)}"
+    except (ValueError, KeyError, OSError) as error:
+        return f"Error: {display.error_message(error)}"
     return None
+
+
+def use_utf8() -> None:
+    """Read and write UTF-8, also where Windows would use its old code page.
+
+    In Git Bash, and when the output goes to a file or a pipe, Windows uses Windows-1252:
+    it has no █ for the charts and no letters such as カ, and it would read "años" typed in
+    the shell as "aÃ±os". Python 3.15 makes UTF-8 the default (PEP 686); until then, this
+    switches the three standard streams to it.
+    """
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper) and stream.encoding.lower() != "utf-8":
+            stream.reconfigure(encoding="utf-8", errors="replace")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -443,6 +455,7 @@ def main(argv: list[str] | None = None) -> None:
     Args:
         argv: The arguments to parse; None means the real command line.
     """
+    use_utf8()
     words = sys.argv[1:] if argv is None else argv
     parser = build_parser()
     if not words:

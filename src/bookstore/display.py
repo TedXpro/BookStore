@@ -28,6 +28,24 @@ STD_OUTPUT_HANDLE = -11
 ENABLE_VIRTUAL_TERMINAL_PROCESSING = 0x0004
 
 
+def error_message(error: Exception) -> str:
+    """Return an error as the one line the user sees after "Error: ".
+
+    The tool's own errors carry their message as their first argument, without the quotes
+    that str() adds to a KeyError. Errors from the operating system, such as a read-only or
+    locked file, carry an error number instead, so the line names the file and the problem.
+
+    Args:
+        error: A ValueError, KeyError or OSError raised while running a command.
+    """
+    if isinstance(error, OSError) and error.filename is not None:
+        hint = ""
+        if isinstance(error, PermissionError):
+            hint = " Close any program that has it open, and check that it is not read-only."
+        return f"Cannot use {error.filename}: {error.strerror}.{hint}"
+    return str(error.args[0]) if error.args else type(error).__name__
+
+
 def label(key: str) -> str:
     """Return the label shown for a field: "retail_value" becomes "Retail value".
 

@@ -58,9 +58,11 @@ class Book:
         self.base_price = self._check_price("base_price", base_price)
         self.quantity = self._check_count("quantity", quantity)
         self.acquired_on = acquired_on
+        if isbn is not None and not isinstance(isbn, str):
+            raise ValueError(f"isbn must be text or None, got {isbn!r}.")
         self.isbn = isbn
-        # A new list for every book, with copies of the sales, so no two books share one.
-        self.sales = [dict(sale) for sale in sales] if sales is not None else []
+        # A new list for every book, with checked copies of the sales, so no two books share one.
+        self.sales = [self._check_sale(sale) for sale in sales] if sales is not None else []
         self.book_id = book_id
 
     @staticmethod
@@ -102,6 +104,30 @@ class Book:
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{name} must be a whole number of 0 or more, got {value!r}.")
         return value
+
+    @classmethod
+    def _check_sale(cls, sale: dict[str, object]) -> dict[str, object]:
+        """Return a copy of one sale, or raise ValueError if it is not in the record format.
+
+        A sale written by hand into the data file, with a missing field or text where a
+        number goes, would otherwise break the reports later on.
+
+        Args:
+            sale: {"date": "YYYY-MM-DD", "quantity": int, "unit_price": float,
+                "unit_cost": float}.
+        """
+        fields = ("date", "quantity", "unit_price", "unit_cost")
+        if not isinstance(sale, dict) or any(field not in sale for field in fields):
+            raise ValueError(f"A sale needs {', '.join(fields)}, got {sale!r}.")
+        try:
+            date.fromisoformat(str(sale["date"]))
+        except ValueError:
+            raise ValueError(f"A sale date must be YYYY-MM-DD, got {sale['date']!r}.") from None
+        if cls._check_count("sale quantity", sale["quantity"]) == 0:
+            raise ValueError("A sale quantity must be at least 1, got 0.")
+        cls._check_price("unit_price", sale["unit_price"])
+        cls._check_price("unit_cost", sale["unit_cost"])
+        return dict(sale)
 
     def selling_price(self) -> float:
         """Return what a customer pays for one copy today; each subclass overrides it."""

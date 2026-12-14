@@ -284,3 +284,31 @@ def test_impossible_sales_are_rejected_and_change_nothing(records, quantity, sol
         dune.record_sale(quantity, sold_on)
     assert dune.quantity == 2
     assert len(dune.sales) == 1
+
+
+# --- Sales and ISBNs read from a hand-edited data file (found by the stress test) --------------
+
+GOOD_SALE = {"date": "2026-11-20", "quantity": 3, "unit_price": 18.9, "unit_cost": 10.4}
+
+
+@pytest.mark.parametrize(
+    "sale",
+    [
+        "3 copies",
+        {},
+        {"date": "2026-11-20", "quantity": 3, "unit_price": 18.9},
+        GOOD_SALE | {"date": "soon"},
+        GOOD_SALE | {"quantity": "3"},
+        GOOD_SALE | {"quantity": 0},
+        GOOD_SALE | {"unit_price": "free"},
+        GOOD_SALE | {"unit_cost": -1},
+    ],
+)
+def test_a_broken_sale_is_rejected_when_the_book_is_built(records, sale):
+    with pytest.raises(ValueError):
+        Book.from_dict(records[0] | {"sales": [sale]})
+
+
+def test_an_isbn_that_is_not_text_is_rejected(records):
+    with pytest.raises(ValueError, match="isbn must be text"):
+        Book.from_dict(records[0] | {"isbn": 9780441172719})

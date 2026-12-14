@@ -125,7 +125,7 @@ Ruff already enforces the hard limits on every function: at most 12 branches, 50
 - **One function, one job.** If a function needs comments to explain its parts, split it.
 - **No duplicated logic.** If another module already does it, call it. If it's almost right, talk to its owner.
 - **Pythonic:** comprehensions to build lists and dicts, `sorted(..., key=lambda ...)`, `enumerate()` and `zip()`; never `for i in range(len(...))`.
-- **Errors:** raise specific exceptions (`ValueError`, `KeyError`, `FileNotFoundError`) with a message the user understands. Never a bare `except:` or `except Exception:` (ruff blocks both), never `pass` in an `except`.
+- **Errors:** raise specific exceptions (`ValueError`, `KeyError`, `FileNotFoundError`) with a message the user understands; `main.run_safely()` turns them, and any other `OSError` such as a locked file, into one `Error:` line. Never a bare `except:` or `except Exception:` (ruff blocks both), never `pass` in an `except`.
 - **No dead code:** no commented-out code, no unused imports or variables, no leftover debug prints. Git remembers old code for us.
 - **Standard library only in `src/`.** Never add anything to `dependencies` in `pyproject.toml`. Dev tools (ruff, pytest) live in the `dev` group and are never imported by the app.
 - **Contracts:** the function signatures in the skeleton and [docs/record-format.md](docs/record-format.md) are what the other members code against. You can change them, but only in a PR that updates every caller and the docs, reviewed by the owners it affects.

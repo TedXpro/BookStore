@@ -96,7 +96,7 @@ def checked(monkeypatch):
     monkeypatch.setattr(questions, "validate_price", price)
     monkeypatch.setattr(questions, "validate_quantity", int)
     monkeypatch.setattr(questions, "validate_rarity", int)
-    monkeypatch.setattr(questions, "validate_date", date.fromisoformat)
+    monkeypatch.setattr(questions, "validate_date", lambda text, **limits: date.fromisoformat(text))
 
 
 # --- Step 1: the prompt -----------------------------------------------------------------------
@@ -202,6 +202,15 @@ def test_a_broken_data_file_is_reported_and_the_session_goes_on(capsys):
     run = run_session("list", status=broken)
     assert run.commands == ["list"]
     assert "Error: data/records.json is corrupted" in capsys.readouterr().err
+
+
+def test_a_locked_data_file_is_reported_and_the_session_goes_on(capsys):
+    def locked():
+        raise PermissionError(13, "Permission denied", "data/records.json")
+
+    run = run_session("list", status=locked)
+    assert run.commands == ["list"]
+    assert "Error: Cannot use data/records.json: Permission denied." in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

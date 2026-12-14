@@ -4,7 +4,9 @@ Tests that change data work on a temporary copy of the shop (tmp_path), and test
 check what main.py does stand in for the other layers with monkeypatch.
 """
 
+import io
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -121,6 +123,11 @@ def test_each_command_reaches_its_own_function(monkeypatch, argv):
         (KeyError("No book with id 7"), "Error: No book with id 7"),
         (ValueError("Price must be greater than 0."), "Error: Price must be greater than 0."),
         (FileNotFoundError("Nothing to back up yet."), "Error: Nothing to back up yet."),
+        (
+            PermissionError(13, "Permission denied", "data/records.json"),
+            "Error: Cannot use data/records.json: Permission denied. Close any program that "
+            "has it open, and check that it is not read-only.",
+        ),
     ],
 )
 def test_expected_errors_become_one_line_messages(monkeypatch, error, message):
@@ -212,7 +219,7 @@ def fake_layers(monkeypatch, report_name, rows):
         calls["kwargs"] = kwargs
         return rows
 
-    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
+    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, **limits: int(text))
     monkeypatch.setattr(cli.storage, "load_books", no_books)
     monkeypatch.setattr(cli.reports, report_name, fake_report)
     return calls
@@ -410,8 +417,10 @@ def fake_inventory(monkeypatch):
         cli.storage, "save_books", lambda books, change: inventory.calls.append("save")
     )
     monkeypatch.setattr(cli.validators, "validate_price", float)
-    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, minimum=0: int(text))
-    monkeypatch.setattr(cli.validators, "validate_date", date.fromisoformat)
+    monkeypatch.setattr(cli.validators, "validate_quantity", lambda text, **limits: int(text))
+    monkeypatch.setattr(
+        cli.validators, "validate_date", lambda text, **limits: date.fromisoformat(text)
+    )
     return inventory
 
 
@@ -595,3 +604,75 @@ def test_a_second_undo_stops_with_one_error(tmp_path, monkeypatch, records):
     with pytest.raises(SystemExit) as exit_info:
         cli.main(["undo"])
     assert str(exit_info.value.code).startswith("Error: Nothing to undo")
+
+
+# --- What the stress test found -------------------------------------------------------------
+
+
+def test_streams_switch_to_utf8_where_windows_uses_its_old_code_page(monkeypatch):
+    streams = {
+        name: io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        for name in ("stdin", "stdout", "stderr")
+    }
+    for name, stream in streams.items():
+        monkeypatch.setattr(sys, name, stream)
+    cli.use_utf8()
+    assert {stream.encoding for stream in streams.values()} == {"utf-8"}
+    sys.stdout.write("█ Kafka on the Shore 海辺のカフカ")
+    sys.stdout.flush()
+    assert (
+        streams["stdout"].buffer.getvalue().decode("utf-8") == "█ Kafka on the Shore 海辺のカフカ"
+    )
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (["report", "ranking", "--days", "4000"], "Error: 4000 is too high"),
+        (["sell", "1", "--date", "2999-01-01"], "Error: Date 2999-01-01 is in the future"),
+        (["sell", "1", "--date", ""], "Error: Date is empty"),
+        ([*ADD_USED, "--qty", ""], "Error: Number is empty"),
+        ([*ADD_USED, "--price", "5000000"], "Error: Price 5000000 is too high"),
+        (["list", "--search", ""], "Error: Search text is empty"),
+        (["list", "--genre", ""], "Error: Genre is empty"),
+    ],
+)  # fmt: skip
+def test_values_found_by_the_stress_test_stop_with_one_error(
+    tmp_path, monkeypatch, records, argv, message
+):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(argv)
+    assert str(exit_info.value.code).startswith(message)
+
+
+def test_a_folder_where_the_data_file_should_be_stops_with_one_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "data" / "records.json").mkdir(parents=True)
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["list"])
+    assert str(exit_info.value.code).startswith("Error: Cannot use data")
+
+
+def test_a_file_where_the_exports_folder_should_be_stops_with_one_error(
+    tmp_path, monkeypatch, records
+):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    (tmp_path / "exports").write_text("not a folder", encoding="utf-8")
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["export", "books"])
+    assert str(exit_info.value.code).startswith("Error: Cannot use exports")
+
+
+def test_undo_repairs_a_data_file_broken_after_the_last_change(tmp_path, monkeypatch, records):
+    monkeypatch.chdir(tmp_path)
+    write_records(tmp_path, records)
+    cli.main(["sell", "1"])
+    (tmp_path / "data" / "records.json").write_text("{broken", encoding="utf-8")
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(["list"])
+    assert "use undo to go back" in str(exit_info.value.code)
+    cli.main(["undo"])
+    cli.main(["show", "1"])

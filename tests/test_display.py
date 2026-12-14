@@ -249,3 +249,24 @@ def test_cleaning_report_of_a_clean_file_is_one_line():
     report = CleaningReport(rows_read=1, records=[{"title": "Dune"}])
     expected = "Read 1 row: 1 to add, 0 rejected, 0 duplicates removed."
     assert display.format_cleaning_report(report) == expected
+
+
+# --- Error messages ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [
+        (KeyError("No book with id 9"), "No book with id 9"),
+        (ValueError("Price is empty."), "Price is empty."),
+        (FileNotFoundError("No CSV file at shop.csv"), "No CSV file at shop.csv"),
+        (FileExistsError(17, "File exists", "exports"), "Cannot use exports: File exists."),
+        (
+            PermissionError(13, "Permission denied", "data/records.json"),
+            "Cannot use data/records.json: Permission denied. Close any program that has it "
+            "open, and check that it is not read-only.",
+        ),
+    ],
+)
+def test_error_message_is_one_readable_line(error, message):
+    assert display.error_message(error) == message

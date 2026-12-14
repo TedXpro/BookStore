@@ -65,9 +65,23 @@ def test_record_from_text_follows_the_record_format(records, today):
 
 def test_missing_optional_text_gets_its_default(today):
     text = {"kind": "used", "title": "Emma", "author": "Jane Austen", "genre": "fiction"}
-    text |= {"shelf": "FIC-B02", "cost": "3", "price": "12", "condition": "good", "qty": ""}
+    text |= {"shelf": "FIC-B02", "cost": "3", "price": "12", "condition": "good", "qty": None}
     record = cleaning.record_from_text(text, today)
     assert (record["quantity"], record["acquired_on"], record["isbn"]) == (1, "2026-12-01", None)
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [("qty", "Number is empty"), ("acquired", "Date is empty"), ("isbn", "ISBN is empty")],
+)
+def test_an_option_given_as_empty_text_is_an_error_not_its_default(today, name, message):
+    with pytest.raises(ValueError, match=message):
+        cleaning.record_from_text(DUNE | {"kind": "used", "condition": "good", name: ""}, today)
+
+
+def test_an_arrival_date_in_the_future_is_rejected(today):
+    with pytest.raises(ValueError, match="Date 2026-12-02 is in the future"):
+        cleaning.record_from_text(DUNE | {"acquired": "2026-12-02"}, today)
 
 
 def test_a_new_book_needs_an_isbn(today):
@@ -132,6 +146,7 @@ def test_unknown_columns_are_left_out():
     ("cells", "tidy"),
     [
         ({"title": "  Dune "}, {"title": "Dune"}),
+        ({"title": "Dune", "isbn": "  ", "qty": ""}, {"title": "Dune"}),  # empty: the default
         ({"cost": " €10,40 "}, {"cost": "10,40"}),
         ({"price": "18.90 EUR"}, {"price": "18.90"}),
         ({"acquired": "1/10/2026"}, {"acquired": "2026-10-01"}),

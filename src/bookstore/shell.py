@@ -24,7 +24,7 @@ from bookstore.questions import YES_WORDS, Question, add_questions, as_text, cho
 
 PROMPT = "bookstore> "
 # What the functions main.py passes in may raise when there is a problem with the data.
-DATA_ERRORS = (ValueError, KeyError, FileNotFoundError)
+DATA_ERRORS = (ValueError, KeyError, OSError)
 
 
 class Shell:
@@ -82,7 +82,7 @@ class Shell:
             try:
                 print(self.status())
             except DATA_ERRORS as error:
-                show_error(f"Error: {message(error)}")
+                show_error(f"Error: {display.error_message(error)}")
         print('Type a command as you would after "bookstore", for example: list --kind used')
         print('"add" on its own asks for each field, "help" lists the commands, "quit" leaves.')
 
@@ -234,15 +234,6 @@ def split_words(line: str) -> list[str]:
     lexer.commenters = ""  # "#" starts no comment: titles may contain it
     lexer.escape = ""
     return list(lexer)
-
-
-def message(error: Exception) -> str:
-    """Return the text of an exception, without the quotes that KeyError adds.
-
-    Args:
-        error: The exception to describe.
-    """
-    return str(error.args[0]) if error.args else type(error).__name__
 
 
 def show_error(text: str) -> None:

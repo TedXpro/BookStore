@@ -1,5 +1,7 @@
 # Bookstore
 
+![CI](https://github.com/TedXpro/BookStore/actions/workflows/ci.yml/badge.svg)
+
 > For independent bookstore owners who sell new, second-hand and rare books side by side, and who today track stock, prices and sales in messy spreadsheets, our command-line tool records inventory and sales and prices each copy by its edition, so that they can see in one command what to reorder, what to discount and where their profit comes from.
 
 Python I group project · IE University · Group 1

@@ -21,7 +21,7 @@ Python I group project · IE University · Group 1
 You need [uv](https://docs.astral.sh/uv/); it installs Python 3.14 for you.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/TedXpro/BookStore
 cd BookStore
 uv sync
 uv run bookstore --help

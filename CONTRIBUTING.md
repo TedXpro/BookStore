@@ -16,7 +16,7 @@ Five people, one codebase, no slop. These rules keep the code consistent, make e
 3. **Install [uv](https://docs.astral.sh/uv/)**, then:
 
    ```bash
-   git clone <repo-url>
+   git clone https://github.com/TedXpro/BookStore
    cd BookStore
    uv sync
    uv run pytest
